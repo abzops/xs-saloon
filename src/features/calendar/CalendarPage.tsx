@@ -1,6 +1,6 @@
 import { useMutation, useQuery } from '@tanstack/react-query';
-import { CalendarPlus, ChevronLeft, ChevronRight, Pencil, Phone, Receipt } from 'lucide-react';
-import { useEffect, useLayoutEffect, useRef, useState } from 'react';
+import { CalendarOff, CalendarPlus, ChevronLeft, ChevronRight, Pencil, Phone, Receipt } from 'lucide-react';
+import { useLayoutEffect, useRef, useState } from 'react';
 import { Link, useNavigate, useSearchParams } from 'react-router';
 import { useCatalog, useRefresh, useSalon } from '../../app/salon';
 import { ClientPicker, ReasonSheet, ServicePicker, WhatsAppButton, type ClientLite } from '../../components/salon';
@@ -9,7 +9,7 @@ import { addDays, dateOf, dayOfWeek, formatDay, formatTime, minutesOfDay, time12
 import { errorMessage } from '../../lib/errors';
 import { formatINR } from '../../lib/money';
 import { rpc, supabase } from '../../lib/supabase';
-import { SOURCE_LABEL, type Appointment, type Staff } from '../../lib/types';
+import { SOURCE_LABEL, type Appointment, type Staff, type TimeOff } from '../../lib/types';
 
 const HH = 72; // px per hour
 const toMin = (t: string) => { const [h, m] = t.slice(0, 5).split(':').map(Number); return h * 60 + m; };
@@ -26,6 +26,7 @@ export function CalendarPage() {
   const openId = params.get('a');
   const [form, setForm] = useState<FormInit | null>(params.get('new') ? {} : null);
   const [staffFilter, setStaffFilter] = useState('');
+  const [leaving, setLeaving] = useState(false);
   const scroller = useRef<HTMLDivElement>(null);
   const set = (k: string, v: string | null) => setParams((p) => { if (v) p.set(k, v); else p.delete(k); p.delete('new'); return p; }, { replace: true });
 
@@ -42,14 +43,29 @@ export function CalendarPage() {
     refetchInterval: 60_000,
   });
 
-  const open = toMin(salon.open_time), close = toMin(salon.close_time);
+  const dayStart = zoned(date, '00:00', tz).getTime();
+  const leave = useQuery({
+    queryKey: ['time-off', salon.id, date],
+    queryFn: async () => {
+      const { data, error } = await supabase.from('time_off').select('*').eq('salon_id', salon.id)
+        .lt('start_at', zoned(addDays(date, 1), '00:00', tz).toISOString()).gt('end_at', new Date(dayStart).toISOString());
+      if (error) throw error;
+      return data as TimeOff[];
+    },
+  });
   const list = appts.data ?? [];
+  // Show early or late appointments even when they fall outside opening hours.
+  const open = list.reduce((m, a) => Math.min(m, Math.floor(minutesOfDay(a.start_at, tz) / 60) * 60), toMin(salon.open_time));
+  const close = list.reduce((m, a) => Math.max(m, Math.ceil((minutesOfDay(a.end_at, tz) || 1440) / 60) * 60), toMin(salon.close_time));
   const cols = activeTeam.filter((s) => (s.bookable || list.some((a) => a.staff_id === s.id)) && (!staffFilter || s.id === staffFilter));
   const isToday = date === today;
   const nowMin = minutesOfDay(new Date(), tz);
   const slots: number[] = []; for (let m = open; m < close; m += 15) slots.push(m);
   const dow = dayOfWeek(date);
-  const off = (s: Staff, m: number) => !s.work_days.includes(dow) || (!!s.work_start && m < toMin(s.work_start)) || (!!s.work_end && m >= toMin(s.work_end));
+  const away = (id: string | null, m: number) => (leave.data ?? []).some((o) => (o.staff_id === null || o.staff_id === id)
+    && Date.parse(o.start_at) < dayStart + (m + 15) * 60_000 && Date.parse(o.end_at) > dayStart + m * 60_000);
+  const closedDay = (leave.data ?? []).find((o) => o.staff_id === null);
+  const off = (s: Staff, m: number) => m < toMin(salon.open_time) || m >= toMin(salon.close_time) || away(s.id, m) || !s.work_days.includes(dow) || (!!s.work_start && m < toMin(s.work_start)) || (!!s.work_end && m >= toMin(s.work_end));
   const counts = list.reduce<Record<string, number>>((acc, a) => ((acc[a.status] = (acc[a.status] ?? 0) + 1), acc), {});
   const current = list.find((a) => a.id === openId);
 
@@ -82,6 +98,7 @@ export function CalendarPage() {
           <option value="">Whole team</option>
           {activeTeam.filter((s) => s.bookable).map((s) => <option key={s.id} value={s.id}>{s.display_name}</option>)}
         </select>
+        {can('calendar.manage') && <button className="btn small" onClick={() => setLeaving(true)}><CalendarOff size={16} /> Leave</button>}
       </div>
 
       <div className="cal-summary">
@@ -91,6 +108,7 @@ export function CalendarPage() {
         ))}
       </div>
 
+      {closedDay && <Notice tone="info">Salon closed{closedDay.reason ? `: ${closedDay.reason}` : ''}. Online booking is off for this time.</Notice>}
       {appts.error ? <Notice tone="bad">{errorMessage(appts.error)}</Notice> : (appts.isPending || catLoading) ? <Loading rows={6} /> : !cols.length ? (
         <div className="card"><Empty title="No bookable team members">Add stylists in <Link to={`/s/${salon.slug}/team`}>Team</Link> to start booking.</Empty></div>
       ) : (
@@ -129,6 +147,7 @@ export function CalendarPage() {
         </div>
       )}
 
+      {leaving && <LeaveSheet date={date} onClose={() => setLeaving(false)} />}
       {form && <AppointmentSheet init={form} onClose={() => setForm(null)} onSaved={(d) => { setForm(null); if (d !== date) set('d', d); }} />}
       {current && !form && <AppointmentDetail a={current} onClose={() => set('a', null)}
         onEdit={() => { setForm({ id: current.id, client: current.clients as ClientLite, staff_id: current.staff_id, date: dateOf(current.start_at, tz),
@@ -166,7 +185,7 @@ export function AppointmentSheet({ init, onClose, onSaved }: { init: FormInit; o
       p_source: source, p_notes: notes || null, p_appointment: init.id ?? null, p_force: force,
     }),
     onSuccess: async () => { await refresh('appointments', 'dashboard', 'client'); toast(init.id ? 'Appointment updated' : 'Appointment booked'); onSaved(date); },
-    onError: (e) => { if (/already has an appointment/.test(errorMessage(e))) setConflict(true); },
+    onError: (e) => { if (/already has an appointment|on leave|marked closed/.test(errorMessage(e))) setConflict(true); },
   });
 
   return (
@@ -190,14 +209,14 @@ export function AppointmentSheet({ init, onClose, onSaved }: { init: FormInit; o
               options={['walk_in', 'phone', 'whatsapp', 'instagram'].map((k) => ({ value: k, label: SOURCE_LABEL[k] }))} /></div></div>
         )}
         <Field label="Notes (optional)"><textarea className="input" rows={2} value={notes} onChange={(e) => setNotes(e.target.value)} placeholder="Preferences, allergies, colour formula…" /></Field>
-        {conflict && <Notice tone="warn">This stylist is already booked at that time. Pick another time or stylist — or double-book if you're sure.</Notice>}
+        {conflict && <Notice tone="warn">{errorMessage(save.error)}. Pick another time or stylist, or book it anyway if you're sure.</Notice>}
         {save.error && !conflict && <Notice tone="bad">{errorMessage(save.error)}</Notice>}
         {chosen.length > 0 && <div className="total-line"><span className="muted">{minutes} min</span><b className="num">{formatINR(total)}</b></div>}
         <div className="stack">
           <button className="btn primary block xl" disabled={save.isPending || !client || !serviceIds.length || !staff}>
             {save.isPending ? <span className="spinner" /> : init.id ? 'Save changes' : 'Book appointment'}
           </button>
-          {conflict && <button type="button" className="btn danger block" disabled={save.isPending} onClick={() => save.mutate(true)}>Double-book anyway</button>}
+          {conflict && <button type="button" className="btn danger block" disabled={save.isPending} onClick={() => save.mutate(true)}>Book anyway</button>}
         </div>
       </form>
     </Sheet>
@@ -221,7 +240,6 @@ function AppointmentDetail({ a, onClose, onEdit }: { a: Appointment; onClose: ()
     onSuccess: async () => { await refresh('appointments', 'dashboard'); toast('Updated'); },
     onError: (e) => toast(errorMessage(e), 'bad'),
   });
-  useEffect(() => { /* keep sheet in sync after refetch */ }, [a.status]);
 
   return (
     <Sheet title="Appointment" onClose={onClose}>
@@ -276,6 +294,84 @@ function AppointmentDetail({ a, onClose, onEdit }: { a: Appointment; onClose: ()
         warning={closing === 'cancelled' ? 'The slot opens up for other bookings.' : 'The client did not come. This is kept on their history.'}
         confirmLabel={closing === 'cancelled' ? 'Cancel appointment' : 'Mark no-show'} onClose={() => setClosing(null)}
         onConfirm={(reason) => setStatus.mutateAsync({ status: closing, reason })} />}
+    </Sheet>
+  );
+}
+
+/** Staff leave and salon holidays. Blocks the time on the calendar and online. */
+function LeaveSheet({ date, onClose }: { date: string; onClose: () => void }) {
+  const { salon, me } = useSalon();
+  const { activeTeam, staffName } = useCatalog();
+  const refresh = useRefresh();
+  const toast = useToast();
+  const tz = salon.timezone;
+  const boss = me.role === 'owner' || me.role === 'manager';
+  const people = me.role === 'stylist' ? activeTeam.filter((s) => s.id === me.id) : activeTeam.filter((s) => s.bookable);
+  const [who, setWho] = useState(people[0]?.id ?? (boss ? 'salon' : ''));
+  const [from, setFrom] = useState(date);
+  const [to, setTo] = useState(date);
+  const [allDay, setAllDay] = useState(true);
+  const [start, setStart] = useState(salon.open_time.slice(0, 5));
+  const [end, setEnd] = useState(salon.close_time.slice(0, 5));
+  const [reason, setReason] = useState('');
+  const upcoming = useQuery({
+    queryKey: ['time-off', salon.id, 'upcoming'],
+    queryFn: async () => {
+      const { data, error } = await supabase.from('time_off').select('*').eq('salon_id', salon.id).gt('end_at', new Date().toISOString()).order('start_at').limit(30);
+      if (error) throw error;
+      return data as TimeOff[];
+    },
+  });
+  const add = useMutation({
+    mutationFn: () => rpc<{ clashes: number }>('add_time_off', {
+      p_salon: salon.id, p_staff: who === 'salon' ? null : who, p_reason: reason || null,
+      p_start: zoned(from, allDay ? '00:00' : start, tz).toISOString(),
+      p_end: (allDay ? zoned(addDays(to < from ? from : to, 1), '00:00', tz) : zoned(from, end, tz)).toISOString(),
+    }),
+    onSuccess: async (r) => {
+      await refresh('time-off');
+      if (r.clashes) toast(`Leave added. ${r.clashes} existing booking${r.clashes === 1 ? '' : 's'} in this time still need moving.`, 'bad');
+      else toast('Leave added');
+      onClose();
+    },
+  });
+  const remove = useMutation({
+    mutationFn: (id: string) => rpc('remove_time_off', { p_salon: salon.id, p_id: id }),
+    onSuccess: async () => { await refresh('time-off'); toast('Leave removed'); },
+    onError: (e) => toast(errorMessage(e), 'bad'),
+  });
+  const span = (o: TimeOff) => {
+    const a = dateOf(o.start_at, tz), last = dateOf(new Date(Date.parse(o.end_at) - 1000), tz);
+    const whole = minutesOfDay(o.start_at, tz) === 0 && minutesOfDay(o.end_at, tz) === 0;
+    if (!whole) return `${formatDay(a)}, ${formatTime(o.start_at, tz)} – ${formatTime(o.end_at, tz)}`;
+    return a === last ? formatDay(a) : `${formatDay(a)} – ${formatDay(last)}`;
+  };
+  return (
+    <Sheet title="Leave and holidays" onClose={onClose}>
+      <form className="stack lg" onSubmit={(e) => { e.preventDefault(); add.mutate(); }}>
+        <Field label="Who"><select className="input" value={who} onChange={(e) => setWho(e.target.value)}>
+          {people.map((s) => <option key={s.id} value={s.id}>{s.display_name}</option>)}
+          {boss && <option value="salon">Whole salon (closed)</option>}</select></Field>
+        <Segmented label="Length" value={allDay ? 'days' : 'hours'} onChange={(v) => setAllDay(v === 'days')}
+          options={[{ value: 'days', label: 'Full days' }, { value: 'hours', label: 'Some hours' }]} />
+        <div className="grid-2">
+          <Field label={allDay ? 'From' : 'Date'}><input className="input" type="date" value={from} onChange={(e) => { setFrom(e.target.value); if (to < e.target.value) setTo(e.target.value); }} /></Field>
+          {allDay && <Field label="To"><input className="input" type="date" min={from} value={to} onChange={(e) => setTo(e.target.value)} /></Field>}
+        </div>
+        {!allDay && <div className="grid-2">
+          <Field label="Starts"><input className="input" type="time" value={start} onChange={(e) => setStart(e.target.value)} /></Field>
+          <Field label="Ends"><input className="input" type="time" value={end} onChange={(e) => setEnd(e.target.value)} /></Field></div>}
+        <Field label="Reason (optional)"><input className="input" maxLength={120} value={reason} onChange={(e) => setReason(e.target.value)} /></Field>
+        {add.error && <Notice tone="bad">{errorMessage(add.error)}</Notice>}
+        <button className="btn primary block xl" disabled={add.isPending || !who || !from || !to}>Add leave</button>
+        {!!upcoming.data?.length && <ul className="list grouped">{upcoming.data.map((o) => (
+          <li key={o.id} className="item" style={{ cursor: 'default' }}>
+            <span className="main-col"><span className="title">{o.staff_id ? staffName(o.staff_id) : 'Salon closed'}</span>
+              <span className="meta"><span>{span(o)}</span>{o.reason && <span>{o.reason}</span>}</span></span>
+            {(boss || (o.staff_id && (me.role !== 'stylist' || o.staff_id === me.id))) &&
+              <button type="button" className="btn small ghost" disabled={remove.isPending} onClick={() => remove.mutate(o.id)}>Remove</button>}
+          </li>))}</ul>}
+      </form>
     </Sheet>
   );
 }

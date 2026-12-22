@@ -11,10 +11,10 @@ import type { Appointment } from '../../lib/types';
 import './dashboard.css';
 
 type Summary = {
-  today: string; revenue_today: number; collected_today: number; bills_today: number; methods_today: Record<string, number>;
-  revenue_month: number; expenses_month: number; appts_today: number; appts_by_status: Record<string, number>; online_today: number;
-  new_clients_month: number; clients_total: number; dues_paise: number; low_stock: number;
-  birthdays_week: { id: string; name: string; phone: string; date: string }[]; last7: { d: string; v: number }[];
+  today: string; revenue_today?: number; collected_today?: number; bills_today?: number; methods_today?: Record<string, number>;
+  revenue_month?: number; expenses_month?: number; appts_today: number; appts_by_status: Record<string, number>; online_today: number;
+  new_clients_month: number; clients_total: number; dues_paise?: number; low_stock: number;
+  birthdays_week: { id: string; name: string; phone: string; date: string }[]; last7?: { d: string; v: number }[];
 };
 
 function greeting(timeZone: string) {
@@ -49,6 +49,7 @@ export function Dashboard() {
   if (summary.error) return <Notice tone="bad">{errorMessage(summary.error)}</Notice>;
   const s = summary.data;
   const day = formatDay(s.today, { weekday: 'long', day: 'numeric', month: 'long' });
+  const money = can('billing.create') || can('reports.view');
   const m = s.methods_today ?? {};
   const cash = m.cash ?? 0, upi = m.upi ?? 0, other = (m.card ?? 0) + (m.bank ?? 0) + (m.other ?? 0);
   const total = cash + upi + other;
@@ -72,12 +73,12 @@ export function Dashboard() {
         {can('billing.create') && <Link className="q primary" to={`${base}/sales/new`}><span className="q-ico"><Plus size={22} /></span><span>New bill</span></Link>}
         {can('calendar.manage') && <Link className="q" to={`${base}/calendar?new=1`}><span className="q-ico"><CalendarPlus size={21} /></span><span>Book</span></Link>}
         <Link className="q" to={`${base}/clients`}><span className="q-ico"><Search size={21} /></span><span>Find client</span></Link>
-        <button type="button" className="q" onClick={copy} style={{ border: 0, background: 'none', cursor: 'pointer', font: 'inherit' }}>
+        <button type="button" className="q" onClick={copy} style={{ border: 0, background: 'none', cursor: 'pointer', fontFamily: 'inherit' }}>
           <span className="q-ico"><Link2 size={21} /></span><span>Share link</span>
         </button>
       </nav>
 
-      <PushLink className="hero-card" to={can('billing.create') ? `${base}/sales` : `${base}/calendar`}>
+      {money && <PushLink className="hero-card" to={can('billing.create') ? `${base}/sales` : `${base}/calendar`}>
         <span className="hc-top"><span>Sales today · {s.bills_today} bill{s.bills_today === 1 ? '' : 's'}</span><ChevronRight size={18} /></span>
         <span className="hc-value num">{formatINR(s.revenue_today)}</span>
         <span className="paybar" aria-hidden>
@@ -90,7 +91,7 @@ export function Dashboard() {
           <span><i className="s-upi" />UPI <b className="num">{formatINR(upi)}</b></span>
           {other > 0 && <span><i className="s-other" />Card & other <b className="num">{formatINR(other)}</b></span>}
         </span>
-      </PushLink>
+      </PushLink>}
 
       <section className="stats" aria-label="Today at a glance">
         <PushLink className="stat" to={`${base}/calendar`}>
@@ -103,11 +104,11 @@ export function Dashboard() {
           <span className="st-value num">{s.new_clients_month}</span>
           <span className="st-sub">this month · {s.clients_total} total</span>
         </PushLink>
-        <PushLink className="stat" to={`${base}/sales?filter=due`}>
-          <span className="st-label"><IndianRupee size={16} className={s.dues_paise > 0 ? 'tone-bad' : undefined} />Dues</span>
-          <span className={`st-value num ${s.dues_paise > 0 ? 'due' : ''}`}>{formatINR(s.dues_paise)}</span>
+        {money && <PushLink className="stat" to={`${base}/sales?filter=due`}>
+          <span className="st-label"><IndianRupee size={16} className={(s.dues_paise ?? 0) > 0 ? 'tone-bad' : undefined} />Dues</span>
+          <span className={`st-value num ${(s.dues_paise ?? 0) > 0 ? 'due' : ''}`}>{formatINR(s.dues_paise)}</span>
           <span className="st-sub">balance to collect</span>
-        </PushLink>
+        </PushLink>}
         <PushLink className="stat" to={`${base}/inventory?low=1`}>
           <span className="st-label"><Package size={16} className={s.low_stock > 0 ? 'tone-warn' : undefined} />Low stock</span>
           <span className="st-value num">{s.low_stock}</span>
@@ -116,13 +117,13 @@ export function Dashboard() {
       </section>
 
       <section className="month">
-        <h2>This month</h2>
+        {can('reports.view') && <><h2>This month</h2>
         <ul className="ios-list">
           <li><span>Sales</span><b className="num">{formatINR(s.revenue_month)}</b></li>
           <li><span>Expenses</span><b className="num neg">−{formatINR(s.expenses_month)}</b></li>
-          <li className="total"><span>Net</span><b className="num">{formatINR(s.revenue_month - s.expenses_month)}</b></li>
+          <li className="total"><span>Net</span><b className="num">{formatINR((s.revenue_month ?? 0) - (s.expenses_month ?? 0))}</b></li>
           {can('reports.view') && <li><Link to={`${base}/reports`}><span>Reports</span><ChevronRight size={16} /></Link></li>}
-        </ul>
+        </ul></>}
         {s.birthdays_week.length > 0 && (
           <>
             <h2 style={{ marginTop: 22 }}>Birthdays this week</h2>

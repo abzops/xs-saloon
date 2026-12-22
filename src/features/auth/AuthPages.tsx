@@ -5,7 +5,7 @@ import { Link, Navigate, useNavigate, useSearchParams } from 'react-router';
 import { useAuth } from '../../app/auth';
 import { Collapse, Logo, Notice, Segmented, useToast } from '../../components/ui';
 import { errorMessage } from '../../lib/errors';
-import { rpc, supabase } from '../../lib/supabase';
+import { linkError, rpc, supabase } from '../../lib/supabase';
 import './auth.css';
 
 const appUrl = () => new URL(import.meta.env.BASE_URL, window.location.origin).toString();
@@ -64,7 +64,7 @@ export function LoginPage() {
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [name, setName] = useState('');
-  const [error, setError] = useState<string | null>(null);
+  const [error, setError] = useState<string | null>(linkError);
   const [sent, setSent] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
 

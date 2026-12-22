@@ -4,6 +4,7 @@ import { useState } from 'react';
 import { useRefresh, useSalon } from '../../app/salon';
 import { ReasonSheet } from '../../components/salon';
 import { Field, Loading, Notice, Sheet, useToast } from '../../components/ui';
+import { csvCell } from '../../lib/bill';
 import { addDays, formatDate, formatDay, todayInSalon } from '../../lib/dates';
 import { errorMessage } from '../../lib/errors';
 import { formatINR, parseINR } from '../../lib/money';
@@ -52,6 +53,10 @@ export function ReportsPage() {
       return data as Expense[];
     },
   });
+  const gst = useQuery({
+    queryKey: ['report', salon.id, 'gst', range.from, range.to],
+    queryFn: () => rpc<{ rate: number; taxable: number; tax: number }[]>('gst_report', { p_salon: salon.id, p_from: range.from, p_to: range.to }),
+  });
   const r = report.data;
   const commission = r ? r.by_staff.reduce((a, s) => a + (s.commission ?? 0), 0) : 0;
   const profit = r ? r.totals.net - r.totals.tax - r.expenses - commission : 0;
@@ -60,9 +65,11 @@ export function ReportsPage() {
     if (!r) return;
     const rows = [['Date', 'Bills', 'Net sales (INR)'], ...r.by_day.map((x) => [x.d, x.n, (x.v / 100).toFixed(2)]), [],
       ['Team member', 'Revenue', 'Services', 'Products', 'Commission'],
-      ...r.by_staff.map((s) => [s.name, (s.revenue / 100).toFixed(2), ((s.services ?? 0) / 100).toFixed(2), ((s.products ?? 0) / 100).toFixed(2), ((s.commission ?? 0) / 100).toFixed(2)])];
+      ...r.by_staff.map((s) => [s.name, (s.revenue / 100).toFixed(2), ((s.services ?? 0) / 100).toFixed(2), ((s.products ?? 0) / 100).toFixed(2), ((s.commission ?? 0) / 100).toFixed(2)]),
+      ...(gst.data?.length ? [[], ['GST rate', 'Taxable value', 'CGST', 'SGST', 'Total GST'],
+        ...gst.data.map((g) => [`${g.rate / 100}%`, (g.taxable / 100).toFixed(2), (g.tax / 200).toFixed(2), (g.tax / 200).toFixed(2), (g.tax / 100).toFixed(2)])] : [])];
     const a = document.createElement('a');
-    a.href = URL.createObjectURL(new Blob([rows.map((x) => x.join(',')).join('\n')], { type: 'text/csv' }));
+    a.href = URL.createObjectURL(new Blob(['\ufeff' + rows.map((x) => x.map(csvCell).join(',')).join('\r\n')], { type: 'text/csv;charset=utf-8' }));
     a.download = `xs-salon-${range.from}-to-${range.to}.csv`;
     a.click();
   }
@@ -113,6 +120,16 @@ export function ReportsPage() {
             </ChartCard>
           </div>
 
+          {!!gst.data?.length && (
+            <section className="stack">
+              <h2>GST collected</h2>
+              <ul className="list card flush">{gst.data.map((g) => (
+                <li key={g.rate} className="item" style={{ cursor: 'default' }}>
+                  <span className="main-col"><span className="title">At {g.rate / 100}%</span><span className="meta"><span>Taxable value {formatINR(g.taxable)}</span></span></span>
+                  <b className="num">{formatINR(g.tax)}</b>
+                </li>))}</ul>
+            </section>
+          )}
           <ExpenseList expenses={expenses.data ?? []} />
         </>
       )}

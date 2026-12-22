@@ -5,6 +5,7 @@ import { useEffect, useState } from 'react';
 import { Link } from 'react-router';
 import { Logo } from '../../components/ui';
 import { waText } from '../../components/salon';
+import { billTotals } from '../../lib/bill';
 import { formatINR } from '../../lib/money';
 import './landing.css';
 
@@ -13,7 +14,7 @@ const reduced = () => typeof window !== 'undefined' && window.matchMedia('(prefe
 
 /* -------------------------------------------------------------- demo salon
    One made-up salon used across the page, with the same stylists and
-   colours as the "Load demo data" button inside the app. */
+   colours as the "Load sample data" button inside the app. */
 
 const TEAM = [
   { id: 'anu', name: 'Anu', role: 'Senior stylist', color: '#f9a8d4' },
@@ -76,7 +77,7 @@ function HeroDay() {
       <div className="lp-win-main">
         <div className="lp-win-bar">
           <div>
-            <b>Saturday, 21 November</b>
+            <b>Saturday</b>
             <span className="lp-win-stats">
               <span><b className="num">{online ? 17 : 16}</b> appointments</span>
               <span><b className="num">{online ? 7 : 6}</b> booked online</span>
@@ -153,7 +154,7 @@ function BookingDemo() {
         <div className="lp-bk-screen">
           <div className="lp-bk-top">
             <span className="lp-bk-logo">GS</span>
-            <div><b>Glow Studio</b><small>Kadavanthra, Kochi</small></div>
+            <div><b>Glow Studio</b><small>Hair, skin and nails</small></div>
           </div>
           <ol className="lp-bk-steps" aria-label="Booking steps">
             {['Service', 'Stylist', 'Time'].map((s, i) => (
@@ -165,7 +166,7 @@ function BookingDemo() {
             <div className="lp-bk-done" role="status">
               <span className="lp-bk-tick"><Check size={26} strokeWidth={2.4} /></span>
               <h4>You’re booked</h4>
-              <p>{svc!.name} with {TEAM.find((t) => t.id === who)!.name}<br />Saturday, 21 November at {hhmm(at!)}</p>
+              <p>{svc!.name} with {TEAM.find((t) => t.id === who)!.name}<br />Saturday at {hhmm(at!)}</p>
               <p className="lp-bk-where">At the salon, it’s already in {TEAM.find((t) => t.id === who)!.name}’s column. Nobody had to pick up the phone.</p>
               <button className="lp-bk-link" onClick={reset}>Book another</button>
             </div>
@@ -198,7 +199,7 @@ function BookingDemo() {
                   <button className="lp-bk-back" onClick={() => { setWho(null); setAt(null); }}>
                     {svc!.name} with {TEAM.find((t) => t.id === who)!.name}, change
                   </button>
-                  <h4>Saturday, 21 November</h4>
+                  <h4>Saturday</h4>
                   <div className="lp-bk-slots">
                     {SLOTS.map((m) => (
                       <button key={m} disabled={TAKEN.has(m)} aria-pressed={at === m} onClick={() => setAt(m)}>{hhmm(m)}</button>
@@ -243,21 +244,19 @@ function BookingDemo() {
 /* ----------------------------------------------------------- the bill */
 
 const LINES = [
-  { what: 'Global hair colour', who: 'rinu' as StylistId, amount: 250000 },
-  { what: 'Hair spa', who: 'anu' as StylistId, amount: 150000 },
-  { what: 'Argan oil shampoo', who: null, amount: 95000 },
+  { what: 'Global hair colour', who: 'rinu' as StylistId, amount: 250000, rate_bp: 500 },
+  { what: 'Hair spa', who: 'anu' as StylistId, amount: 150000, rate_bp: 500 },
+  { what: 'Argan oil shampoo', who: null, amount: 95000, rate_bp: 1800 },
 ];
 const SUB = LINES.reduce((s, l) => s + l.amount, 0);
 const DISC = Math.round(SUB * 0.1);
-const TOTAL = SUB - DISC;
-const TAXABLE = Math.round(TOTAL / 1.18);
-const GST = TOTAL - TAXABLE;
+const { total: TOTAL, taxable: TAXABLE, byRate: GST } = billTotals(LINES, DISC, 0, { enabled: true, included: true });
 
 function Receipt_() {
   return (
     <div className="lp-rc" aria-label="Sample bill">
       <div className="lp-rc-head">
-        <div><b>Glow Studio</b><small>Bill GS-0418 · 21 Nov 2026, 5:42 pm</small></div>
+        <div><b>Glow Studio</b><small>Bill GS-0418, Saturday 5:42 pm</small></div>
         <span className="lp-rc-paid">Paid</span>
       </div>
       <div className="lp-rc-client">Aparna Pillai</div>
@@ -270,8 +269,7 @@ function Receipt_() {
       <div className="lp-rc-line sub"><span>Discount 10%</span><span className="num">−{formatINR(DISC)}</span></div>
       <div className="lp-rc-tax">
         <div><span>Taxable value</span><span className="num">{formatINR(TAXABLE)}</span></div>
-        <div><span>CGST 9%</span><span className="num">{formatINR(GST / 2)}</span></div>
-        <div><span>SGST 9%</span><span className="num">{formatINR(GST / 2)}</span></div>
+        {GST.map((g) => <div key={g.rate_bp}><span>GST {g.rate_bp / 100}% on {g.rate_bp === 500 ? 'services' : 'products'}</span><span className="num">{formatINR(g.tax)}</span></div>)}
       </div>
       <div className="lp-rc-total"><span>Total, GST included</span><span className="num">{formatINR(TOTAL)}</span></div>
       <div className="lp-rc-pay">
@@ -289,7 +287,7 @@ function OwnerPhone() {
   return (
     <div className="lp-own" aria-label="The owner's home screen in XS Salon">
       <div className="lp-own-screen">
-        <small>Saturday, 21 November</small>
+        <small>Saturday</small>
         <b className="lp-own-hi">Good evening</b>
         <div className="lp-own-sales">
           <span>Sales today · 23 bills</span>
@@ -358,12 +356,14 @@ const GROUPS: [string, string[]][] = [
     'A warning before anyone is double-booked',
     'Confirm, check in, reschedule, cancel or mark a no-show',
     'Your own online booking page, no login for clients',
+    'Staff leave and salon holidays, blocked online too',
     'Client profiles with visits, favourite services, notes and birthdays',
   ]],
   ['On the bill', [
     'Services, products and custom items on one bill',
     'GST included or added on top, with CGST and SGST shown',
     'Cash, UPI, card or bank, split across methods',
+    'A UPI code with the exact amount, paid straight to you',
     'Tips, discounts and part-payments that become dues',
     'Print the bill or send it on WhatsApp',
   ]],
@@ -383,7 +383,7 @@ const FAQ = [
   ['How do clients book online?', 'You get a link like salon.xelorsoft.com/book/your-salon. Put it in your Instagram bio, Google profile and WhatsApp status. Bookings appear in your calendar straight away.'],
   ['Can my stylists have their own login?', 'Yes. Add their email in Team and they sign up with it. Their role decides what they can see and do, so a stylist sees the calendar but not your reports.'],
   ['Does it send WhatsApp messages by itself?', 'No. XS Salon writes the message in English or Malayalam, and one tap opens WhatsApp with it filled in. You or your staff press send, from the salon’s own number.'],
-  ['Is my salon’s data kept separate?', 'Yes. Every record belongs to one salon, and the database itself refuses any request that crosses salons. Your data is stored in India.'],
+  ['Is my salon’s data kept separate?', 'Yes. Every record belongs to one salon, and the database itself refuses any request that crosses salons.'],
   ['Is my data safe if I stop using it?', 'Nothing is deleted. Your clients, bills and reports stay in your account, and you can download your reports as a spreadsheet any time.'],
   ['Who do I contact if I get stuck?', 'Write to support@xelorsoft.com. A person from our team reads every message and replies.'],
 ];
@@ -466,7 +466,7 @@ export function LandingPage() {
           <p><b>Nothing to install</b>Works on the phone, tablet or laptop you have</p>
           <p><b>GST only if you need it</b>Leave it off if you’re not registered</p>
           <p><b>English and Malayalam</b>For client messages on WhatsApp</p>
-          <p><b>Stored in India</b>Each salon’s records kept separate</p>
+          <p><b>Your records are yours</b>Each salon’s data is kept separate</p>
         </div>
       </section>
 
@@ -546,7 +546,7 @@ export function LandingPage() {
           </div>
           <ol className="lp-steps">
             <li><b>Sign up and name your salon</b><span>Add your address and opening hours.</span></li>
-            <li><b>Add your menu and your team</b><span>Services with price and time, and each stylist’s working days. Or tap Load sample data to look around first.</span></li>
+            <li><b>Add your menu and your team</b><span>Services with price and time, and each stylist’s working days. Want to look around first? Load sample data in a separate test salon.</span></li>
             <li><b>Share your booking link</b><span>Put it in your Instagram bio and WhatsApp status. Bookings start landing in your calendar.</span></li>
           </ol>
         </div>
@@ -579,7 +579,7 @@ export function LandingPage() {
         <div className="lp-wrap">
           <div className="cta-in">
             <h2>Try it on this weekend’s rush.</h2>
-            <p>14 days, every feature, your own salon. Load sample data in one tap to see it full.</p>
+            <p>14 days, every feature, your own salon. Want to see it full first? Load sample data in a test salon.</p>
             <div className="row">
               <Link className="btn primary on-dark lg" to="/login?mode=signup">Start free trial</Link>
               <Link className="btn on-dark lg" to="/login">Sign in</Link>
@@ -593,7 +593,7 @@ export function LandingPage() {
         <div className="lp-wrap lp-foot-in">
           <div className="lp-foot-brand">
             <Mark dark={false} />
-            <p>Appointments, billing and online booking for salons in India.</p>
+            <p>Appointments, billing and online booking for salons.</p>
           </div>
           <nav aria-label="Footer">
             <a href="#booking">Online booking</a>
@@ -603,13 +603,13 @@ export function LandingPage() {
             <Link to="/login">Sign in</Link>
           </nav>
           <nav aria-label="Xelorsoft">
-            <a href="https://xelorsoft.com">Xelorsoft</a>
+            <a href="https://xelorsoft.com/">Xelorsoft</a>
             <a href="https://xsconnect.xelorsoft.com">XS Connect</a>
             <a href="mailto:support@xelorsoft.com">support@xelorsoft.com</a>
           </nav>
         </div>
         <div className="lp-wrap lp-foot-base">
-          <a href="https://xelorsoft.com" aria-label="Xelorsoft"><Logo width={96} /></a>
+          <a href="https://xelorsoft.com/" aria-label="Xelorsoft"><Logo width={96} /></a>
           <span>© 2026 Xelorsoft</span>
         </div>
       </footer>

@@ -3,7 +3,7 @@
 import { useMutation, useQuery } from '@tanstack/react-query';
 import { Check, MessageCircle, Phone } from 'lucide-react';
 import { useEffect, useState } from 'react';
-import { useParams } from 'react-router';
+import { Link, useParams } from 'react-router';
 import { waLink } from '../../components/salon';
 import { Empty, Field, Logo, Notice } from '../../components/ui';
 import { addDays, formatDay, time12 } from '../../lib/dates';
@@ -13,12 +13,12 @@ import { supabase } from '../../lib/supabase';
 
 type PublicSalon = {
   name: string; slug: string; phone: string | null; address: string | null; city: string | null; note: string | null;
-  open_time: string; close_time: string; timezone: string; today: string;
+  open_time: string; close_time: string; timezone: string; today: string; demo?: boolean;
   categories: { id: string; name: string }[];
   services: { id: string; name: string; category_id: string | null; description: string | null; duration_min: number; price_paise: number }[];
   staff: { id: string; name: string; title: string | null; color: string }[];
 };
-type Booked = { ref: string; salon: string; phone: string | null; start: string; staff: string; total_paise: number };
+type Booked = { ref: string; token?: string; salon: string; phone: string | null; start: string; staff: string; total_paise: number };
 
 export function BookingPage() {
   const { slug = '' } = useParams();
@@ -41,7 +41,8 @@ export function BookingPage() {
     },
   });
   const s = salon.data;
-  useEffect(() => { if (s) { setDate((d) => d ?? s.today); document.title = `Book at ${s.name}`; } }, [s]);
+  useEffect(() => { if (s) { setDate((d) => d ?? s.today); document.title = `Book at ${s.name} | XS Salon`;
+    document.querySelector('meta[name="description"]')?.setAttribute('content', `Book an appointment at ${s.name}. Choose a service, a stylist and a free time.`); } }, [s]);
 
   const slots = useQuery({
     queryKey: ['public-slots', slug, date, sel.join(','), staff],
@@ -92,6 +93,7 @@ export function BookingPage() {
         </ul>
         {done.phone && <a className="btn block wa" href={waLink(done.phone, `Hi, I just booked online (ref ${done.ref}) for ${formatDay(d)} at ${time12(t)}.`)} target="_blank" rel="noopener noreferrer">
           <MessageCircle size={18} /> Message the salon</a>}
+        {done.token && <Link className="btn block" to={`/booking/${done.token}`}>View or cancel this booking</Link>}
         <button className="btn ghost block" onClick={() => { setDone(null); setSel([]); setTime(null); }}>Book another appointment</button>
         <div className="bk-foot"><Logo width={96} /></div>
       </div>
@@ -108,6 +110,7 @@ export function BookingPage() {
             <p className="muted">{[s.address, s.city].filter(Boolean).join(', ')} · Open {time12(s.open_time.slice(0, 5))} – {time12(s.close_time.slice(0, 5))}</p>
           </div>
         </div>
+        {s.demo && <Notice tone="warn">This is a sample salon. Bookings here are not real.</Notice>}
         {s.note && <Notice tone="info">{s.note}</Notice>}
         {s.phone && <a className="btn small" style={{ justifySelf: 'start' }} href={`tel:${s.phone}`}><Phone size={16} /> {s.phone}</a>}
       </header>

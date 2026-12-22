@@ -4,6 +4,7 @@ import { useState } from 'react';
 import { Link, useParams, useSearchParams } from 'react-router';
 import { useCatalog, useRefresh, useSalon } from '../../app/salon';
 import { ReasonSheet, waLink } from '../../components/salon';
+import { UpiQr } from '../../components/UpiQr';
 import { BackLink, Empty, Field, Loading, Notice, Sheet, StatusBadge, useToast } from '../../components/ui';
 import { formatDateTime } from '../../lib/dates';
 import { errorMessage } from '../../lib/errors';
@@ -16,7 +17,7 @@ type Inv = {
   tax_paise: number; total_paise: number; tip_paise: number; paid_paise: number; gst_rate_bp: number; notes: string | null; void_reason: string | null;
   client_id: string | null;
   clients: { full_name: string; phone: string; client_no: number } | null;
-  invoice_items: { id: string; kind: string; name: string; qty: number; total_paise: number; staff_id: string | null }[];
+  invoice_items: { id: string; kind: string; name: string; qty: number; total_paise: number; staff_id: string | null; sort: number; gst_rate_bp: number; taxable_paise: number; tax_paise: number }[];
   payments: { id: string; method: Method; amount_paise: number; status: string; created_at: string }[];
 };
 
@@ -44,11 +45,19 @@ export function InvoicePage() {
   if (inv.error) return <Notice tone="bad">{errorMessage(inv.error)}</Notice>;
   const d = inv.data;
   if (!d) return <Empty title="Bill not found" />;
+  const items = [...d.invoice_items].sort((a, b) => a.sort - b.sort);
+  // GST grouped by rate; bills made before per-line GST fall back to the bill's own rate.
+  const taxRows = Object.values(items.filter((i) => i.tax_paise > 0).reduce<Record<number, { rate: number; taxable: number; tax: number }>>((a, i) => {
+    const r = (a[i.gst_rate_bp] ??= { rate: i.gst_rate_bp, taxable: 0, tax: 0 });
+    r.taxable += i.taxable_paise; r.tax += i.tax_paise;
+    return a;
+  }, {}));
+  if (!taxRows.length && d.tax_paise > 0) taxRows.push({ rate: d.gst_rate_bp, taxable: d.taxable_paise, tax: d.tax_paise });
   const grand = d.total_paise + d.tip_paise;
   const due = grand - d.paid_paise;
   const text = [
     `${salon.name} — Bill ${d.invoice_no}`,
-    ...d.invoice_items.map((i) => `• ${i.name}${Number(i.qty) > 1 ? ` ×${Number(i.qty)}` : ''}: ${formatINR(i.total_paise)}`),
+    ...items.map((i) => `• ${i.name}${Number(i.qty) > 1 ? ` ×${Number(i.qty)}` : ''}: ${formatINR(i.total_paise)}`),
     d.discount_paise > 0 ? `Discount: −${formatINR(d.discount_paise)}` : '',
     `Total: ${formatINR(grand)}`,
     due > 0 && d.status !== 'void' ? `Balance due: ${formatINR(due)}` : 'Paid. Thank you!',
@@ -81,7 +90,7 @@ export function InvoicePage() {
           </div>
           <p style={{ fontSize: 'var(--t-sm)' }}>{d.clients ? <>Billed to <b>{d.clients.full_name}</b> · {d.clients.phone}</> : 'Walk-in customer'}</p>
           <table><tbody>
-            {d.invoice_items.map((i) => (
+            {items.map((i) => (
               <tr key={i.id}><td>{i.name}{Number(i.qty) > 1 ? ` × ${Number(i.qty)}` : ''}<div className="muted" style={{ fontSize: 'var(--t-xs)' }}>{staffName(i.staff_id)}</div></td>
                 <td className="r num">{formatINR(i.total_paise)}</td></tr>
             ))}
@@ -89,11 +98,11 @@ export function InvoicePage() {
           <div className="stack" style={{ gap: 4 }}>
             <div className="total-line"><span className="muted">Subtotal</span><span className="num">{formatINR(d.subtotal_paise)}</span></div>
             {d.discount_paise > 0 && <div className="total-line"><span className="muted">Discount</span><span className="num">−{formatINR(d.discount_paise)}</span></div>}
-            {d.gst_rate_bp > 0 && <>
-              <div className="total-line"><span className="muted">Taxable value</span><span className="num">{formatINR(d.taxable_paise)}</span></div>
-              <div className="total-line"><span className="muted">CGST {d.gst_rate_bp / 200}%</span><span className="num">{formatINR(Math.floor(d.tax_paise / 2))}</span></div>
-              <div className="total-line"><span className="muted">SGST {d.gst_rate_bp / 200}%</span><span className="num">{formatINR(d.tax_paise - Math.floor(d.tax_paise / 2))}</span></div>
-            </>}
+            {taxRows.map((r) => <div key={r.rate} className="tax-rows">
+              <div className="total-line"><span className="muted">Taxable value{taxRows.length > 1 ? ` at ${r.rate / 100}%` : ''}</span><span className="num">{formatINR(r.taxable)}</span></div>
+              <div className="total-line"><span className="muted">CGST {r.rate / 200}%</span><span className="num">{formatINR(Math.floor(r.tax / 2))}</span></div>
+              <div className="total-line"><span className="muted">SGST {r.rate / 200}%</span><span className="num">{formatINR(r.tax - Math.floor(r.tax / 2))}</span></div>
+            </div>)}
             {d.tip_paise > 0 && <div className="total-line"><span className="muted">Tip</span><span className="num">{formatINR(d.tip_paise)}</span></div>}
             <div className="total-line big"><span>Total</span><span className="num">{formatINR(grand)}</span></div>
             {d.payments.filter((p) => p.status === 'ok').map((p) => (
@@ -152,6 +161,7 @@ function CollectSheet({ invoiceId, due, onClose }: { invoiceId: string; due: num
             {METHODS.map((m) => <option key={m} value={m}>{METHOD_LABEL[m]}</option>)}</select></Field>
           <Field label="Amount (₹)" error={amount && !paise ? 'Enter a valid amount' : null}><input className="input num" inputMode="decimal" value={amount} onChange={(e) => setAmount(e.target.value)} /></Field>
         </div>
+        {salon.upi_id && method === 'upi' && paise && paise <= due && <UpiQr vpa={salon.upi_id} name={salon.name} paise={paise} note={`${salon.name} bill`} />}
         {run.error && <Notice tone="bad">{errorMessage(run.error)}</Notice>}
         <button className="btn primary block xl" disabled={!paise || paise > due || run.isPending}>Record payment</button>
       </form>

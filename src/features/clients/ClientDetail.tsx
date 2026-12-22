@@ -40,7 +40,9 @@ export function ClientDetail() {
       return data as { id: string; start_at: string; status: string; staff_id: string; source: string; appointment_services: { name: string }[] }[];
     },
   });
+  const money = can('billing.create') || can('reports.view');
   const bills = useQuery({
+    enabled: money,
     queryKey: ['invoices', salon.id, 'client', clientId],
     queryFn: async () => {
       const { data, error } = await supabase.from('invoices').select('id, invoice_no, created_at, status, total_paise, tip_paise, paid_paise, invoice_items(name)')
@@ -74,7 +76,7 @@ export function ClientDetail() {
       </div>
       <div className="row">
         {can('calendar.manage') && <button className="btn primary" onClick={() => setBooking(true)}><CalendarPlus size={18} /> Book</button>}
-        {can('billing.create') && <Link className="btn" to={`${base}/sales/new`}><Receipt size={18} /> New bill</Link>}
+        {can('billing.create') && <Link className="btn" to={`${base}/sales/new?client=${d.id}`}><Receipt size={18} /> New bill</Link>}
         <a className="btn" href={`tel:${d.phone}`}><Phone size={18} /> Call</a>
         <WhatsAppButton phone={d.phone} kind={waKind} small={false} facts={{ name: d.full_name, amountPaise: due }} />
         {can('clients.manage') && <button className="btn" onClick={() => setEditing(true)}><Pencil size={18} /> Edit</button>}
@@ -82,12 +84,12 @@ export function ClientDetail() {
 
       <div className="tiles">
         <div className="tile"><span className="label">Visits</span><span className="value num">{d.visit_count}</span><span className="sub">Last: {lastSeen(d.last_visit_at)}</span></div>
-        <div className="tile"><span className="label">Lifetime spend</span><span className="value num">{formatINR(d.total_spent_paise)}</span>
-          <span className="sub">Avg {formatINR(d.visit_count ? Math.round(d.total_spent_paise / d.visit_count) : 0)}</span></div>
+        {money && <div className="tile"><span className="label">Lifetime spend</span><span className="value num">{formatINR(d.total_spent_paise)}</span>
+          <span className="sub">Avg {formatINR(d.visit_count ? Math.round(d.total_spent_paise / d.visit_count) : 0)}</span></div>}
         <div className="tile"><span className="label">Upcoming</span><span className="value num">{upcoming.length}</span>
           <span className="sub">{upcoming[0] ? formatDateTime(upcoming[upcoming.length - 1].start_at, tz) : 'None booked'}</span></div>
-        <div className="tile"><span className="label">Balance due</span><span className={`value num ${due > 0 ? 'amount-due' : ''}`}>{formatINR(due)}</span>
-          <span className="sub">Since {formatDate(d.created_at.slice(0, 10))}</span></div>
+        {money && <div className="tile"><span className="label">Balance due</span><span className={`value num ${due > 0 ? 'amount-due' : ''}`}>{formatINR(due)}</span>
+          <span className="sub">Since {formatDate(d.created_at.slice(0, 10))}</span></div>}
       </div>
 
       {(d.notes || favourites.length > 0 || d.date_of_birth) && (
@@ -102,7 +104,7 @@ export function ClientDetail() {
       )}
 
       <section className="stack">
-        <Segmented label="History" value={tab} onChange={setTab} options={[{ value: 'visits', label: 'Appointments' }, { value: 'bills', label: 'Bills' }]} />
+        {money && <Segmented label="History" value={tab} onChange={setTab} options={[{ value: 'visits', label: 'Appointments' }, { value: 'bills', label: 'Bills' }]} />}
         {tab === 'visits' ? (appts.isPending ? <Loading rows={3} /> : !appts.data?.length ? <div className="card"><Empty title="No appointments yet" /></div> : (
           <ul className="list card flush">{appts.data.map((a) => (
             <li key={a.id}><PushLink className="item" to={`${base}/calendar?d=${dateOf(a.start_at, tz)}&a=${a.id}`}>

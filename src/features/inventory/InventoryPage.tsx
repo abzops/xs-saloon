@@ -83,13 +83,13 @@ function ProductSheet({ p, onClose }: { p: Partial<Product>; onClose: () => void
   const toast = useToast();
   const [f, setF] = useState({
     name: p.name ?? '', brand: p.brand ?? '', sku: p.sku ?? '', kind: p.kind ?? 'retail', price: p.price_paise ? paiseToInput(p.price_paise) : '',
-    cost: p.cost_paise ? paiseToInput(p.cost_paise) : '', reorder: String(p.reorder_level ?? 2), unit: p.unit ?? 'pc', opening: '',
+    cost: p.cost_paise ? paiseToInput(p.cost_paise) : '', reorder: String(p.reorder_level ?? 2), unit: p.unit ?? 'pc', opening: '', gst: String(p.gst_rate_bp ?? 1800),
   });
   const money = (v: string) => (v.trim() === '' ? 0 : parseINR(v));
   const save = useMutation({
     mutationFn: async (status: 'active' | 'archived') => {
       const row = { salon_id: salon.id, name: f.name.trim(), brand: f.brand.trim() || null, sku: f.sku.trim() || null, kind: f.kind,
-        price_paise: f.kind === 'retail' ? money(f.price) ?? 0 : 0, cost_paise: money(f.cost) ?? 0, reorder_level: Number(f.reorder) || 0, unit: f.unit, status };
+        price_paise: f.kind === 'retail' ? money(f.price) ?? 0 : 0, cost_paise: money(f.cost) ?? 0, reorder_level: Number(f.reorder) || 0, unit: f.unit, gst_rate_bp: Number(f.gst), status };
       if (p.id) { const r = await supabase.from('products').update(row).eq('id', p.id); if (r.error) throw r.error; return; }
       const r = await supabase.from('products').insert(row).select('id').single();
       if (r.error) throw r.error;
@@ -115,6 +115,9 @@ function ProductSheet({ p, onClose }: { p: Partial<Product>; onClose: () => void
           <Field label="Unit"><select className="input" value={f.unit} onChange={(e) => setF({ ...f, unit: e.target.value })}>
             {['pc', 'bottle', 'tube', 'box', 'ml', 'g', 'kg', 'l'].map((u) => <option key={u}>{u}</option>)}</select></Field>
         </div>
+        {f.kind === 'retail' && salon.gst_enabled && <Field label="GST rate" hint="Check the rate on the supplier's bill">
+          <select className="input" value={f.gst} onChange={(e) => setF({ ...f, gst: e.target.value })}>
+            {[0, 500, 1800, 4000].map((r) => <option key={r} value={r}>{r / 100}%</option>)}</select></Field>}
         {!p.id && <Field label="Opening stock"><input className="input num" inputMode="decimal" value={f.opening} onChange={(e) => setF({ ...f, opening: e.target.value })} placeholder="0" /></Field>}
         {save.error && <Notice tone="bad">{errorMessage(save.error)}</Notice>}
         <button className="btn primary block xl" disabled={save.isPending || !f.name.trim()}>Save product</button>

@@ -18,8 +18,16 @@ npm run dev
 
 `npm run typecheck`, `npm run lint` and `npm run build` must pass before merging.
 
+## Tests
+
+- `npm test`: bill, GST, UPI and date arithmetic.
+- `npm run test:db`: builds a throwaway Postgres database from every migration and checks permissions, billing, booking and leave. Needs `psql` and the usual `PG*` variables.
+- `npm run test:e2e`: the built app on phone, tablet and laptop sizes against a stubbed API. No real salon data is touched.
+
+All three run in GitHub Actions before every deploy.
+
 ## Security model
 
 All money and booking writes go through permission-checked database functions (`checkout`, `book_appointment`, `void_invoice`, …).
 Tables are protected by row level security; staff roles (owner, manager, receptionist, stylist) map to permissions in `role_permissions`.
-The public booking page can only call `public_salon`, `public_slots` and `public_book`.
+Visitors can only call `public_salon`, `public_slots`, `public_book`, and `public_booking` / `public_cancel` with the private link from their own booking.

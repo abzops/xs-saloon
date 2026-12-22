@@ -142,3 +142,19 @@ select.input.sm { padding-right: 34px; background-position: right 12px center; }
 @media print {
   .bk-bar { display: none; }
 }
+
+/* ---------- UPI code, tax rows, client's booking ---------- */
+.upi-qr { margin: 0; display: grid; justify-items: center; gap: 10px; padding: 16px; border-radius: var(--r-lg); background: var(--paper-2); text-align: center; }
+.upi-qr svg { width: min(220px, 70vw); height: auto; border-radius: 12px; }
+.upi-qr figcaption { display: grid; gap: 2px; font-size: var(--t-sm); }
+.upi-qr figcaption b { font-size: var(--t-lg); }
+.tax-rows { display: grid; gap: 4px; }
+.bk-facts { margin: 0; background: var(--paper); border-radius: var(--r-lg); box-shadow: var(--elev-1); padding: 4px 16px; }
+.bk-facts > div { display: flex; justify-content: space-between; gap: 16px; padding: 13px 0; }
+.bk-facts > div + div { border-top: 1px solid var(--hair); }
+.bk-facts dt { color: var(--graphite); }
+.bk-facts dd { margin: 0; font-weight: 600; text-align: right; }
+
+/* Bookings carry their stylist's colour, as on the landing page. */
+.appt { background: color-mix(in srgb, var(--staff, var(--ink)) 15%, var(--paper)); }
+@media (hover: hover) and (pointer: fine) { .appt:hover { background: color-mix(in srgb, var(--staff, var(--ink)) 24%, var(--paper)); } }

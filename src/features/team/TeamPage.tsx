@@ -43,7 +43,7 @@ export function TeamPage() {
                   <span className="title">{s.display_name}{s.id === me.id && <span className="muted"> (you)</span>}</span>
                   <span className="meta"><span>{s.title || ROLE_LABEL[s.role]}</span>
                     {s.bookable && <span>{s.work_days.length === 7 ? 'Every day' : s.work_days.map((d) => DAYS[d]).join(' ')}{s.work_start && s.work_end ? ` · ${time12(s.work_start.slice(0, 5))}–${time12(s.work_end.slice(0, 5))}` : ''}</span>}
-                    {s.commission_bp > 0 && <span>{s.commission_bp / 100}% commission</span>}</span>
+                    {s.commission_bp > 0 && (manage || can('reports.view') || s.id === me.id) && <span>{s.commission_bp / 100}% commission</span>}</span>
                 </span>
                 <span className="end-col">
                   <span className="badge neutral">{ROLE_LABEL[s.role]}</span>

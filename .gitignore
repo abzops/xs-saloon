@@ -3,3 +3,5 @@ dist/
 .env.local
 .wrangler/
 *.tsbuildinfo
+test-results/
+playwright-report/

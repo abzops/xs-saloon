@@ -9,7 +9,7 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { lazy, StrictMode, Suspense, type ReactNode } from 'react';
 import { createRoot } from 'react-dom/client';
 import {
-  createBrowserRouter, createRoutesFromElements, Link, Navigate, Outlet, Route, RouterProvider, useParams,
+  createBrowserRouter, createRoutesFromElements, Link, Navigate, Outlet, Route, RouterProvider, useParams, useRouteError,
 } from 'react-router';
 import { AuthProvider, useAuth } from './app/auth';
 import { SalonProvider, useMySalons, useSalon, useSalonBySlug } from './app/salon';
@@ -20,6 +20,7 @@ import { Dashboard } from './features/dashboard/Dashboard';
 import { CalendarPage } from './features/calendar/CalendarPage';
 import { LandingPage } from './features/landing/LandingPage';
 import { errorMessage } from './lib/errors';
+import { linkError } from './lib/supabase';
 
 const SalesPage = lazy(() => import('./features/sales/SalesPage').then((m) => ({ default: m.SalesPage })));
 const NewBillPage = lazy(() => import('./features/sales/NewBillPage').then((m) => ({ default: m.NewBillPage })));
@@ -33,6 +34,8 @@ const ReportsPage = lazy(() => import('./features/reports/ReportsPage').then((m)
 const SettingsPage = lazy(() => import('./features/settings/SettingsPage').then((m) => ({ default: m.SettingsPage })));
 const BookingPage = lazy(() => import('./features/booking/BookingPage').then((m) => ({ default: m.BookingPage })));
 
+const ManageBooking = lazy(() => import('./features/booking/ManageBooking').then((m) => ({ default: m.ManageBooking })));
+
 // Refuse to render inside a frame.
 if (window.top !== window.self) {
   document.documentElement.style.display = 'none';
@@ -42,6 +45,16 @@ if (window.top !== window.self) {
 window.addEventListener('unhandledrejection', (e) => {
   const r = e.reason as { name?: string; message?: string } | undefined;
   if ((r?.name === 'InvalidStateError' || r?.name === 'AbortError') && /transition/i.test(r.message ?? '')) e.preventDefault();
+});
+
+// After a new release the old page's files are gone. Reload once to pick up the new ones.
+window.addEventListener('vite:preloadError', (e) => {
+  try {
+    if (Date.now() - Number(sessionStorage.getItem('xs-reloaded') ?? 0) < 30_000) return;
+    sessionStorage.setItem('xs-reloaded', String(Date.now()));
+  } catch { return; }
+  e.preventDefault();
+  window.location.reload();
 });
 
 const queryClient = new QueryClient({
@@ -63,11 +76,24 @@ function RequireAuth() {
   return <Outlet />;
 }
 
+/** Any crash while showing a screen: say so plainly and offer a way out. */
+function Crash() {
+  const error = useRouteError();
+  console.error(error);
+  return (
+    <div className="center-screen"><Empty title="This screen didn't load">
+      <p>Your saved work is safe. Reload to try again. If it keeps happening, write to support@xelorsoft.com.</p>
+      <button className="btn primary" onClick={() => window.location.reload()}>Reload</button>
+    </Empty></div>
+  );
+}
+
 /** Signed out: landing page. Signed in: straight to the salon. */
 function Root() {
   const { session, loading, recovering } = useAuth();
   if (loading) return <Splash />;
   if (recovering) return <SetNewPassword />;
+  if (!session && linkError) return <Navigate to="/login" replace />;
   if (!session) return <LandingPage />;
   return <Home />;
 }
@@ -91,7 +117,7 @@ function SalonLayout() {
     return <div className="center-screen"><Empty title="Salon not found"><Link className="btn" to="/">Go home</Link></Empty></div>;
   }
   try { localStorage.setItem('xs-salon', ctx.data.salon.slug); } catch { /* storage blocked */ }
-  return <SalonProvider value={ctx.data}><Shell /></SalonProvider>;
+  return <SalonProvider key={ctx.data.salon.id} value={ctx.data}><Shell /></SalonProvider>;
 }
 
 function Allow({ perm, children }: { perm?: string; children: ReactNode }) {
@@ -102,10 +128,11 @@ function Allow({ perm, children }: { perm?: string; children: ReactNode }) {
 
 const router = createBrowserRouter(
   createRoutesFromElements(
-    <>
+    <Route errorElement={<Crash />}>
       <Route path="/" element={<Root />} />
       <Route path="/login" element={<LoginPage />} />
       <Route path="/book/:slug" element={<Suspense fallback={<Splash />}><BookingPage /></Suspense>} />
+      <Route path="/booking/:token" element={<Suspense fallback={<Splash />}><ManageBooking /></Suspense>} />
       <Route element={<RequireAuth />}>
         <Route path="/setup" element={<SetupSalon />} />
         <Route path="/s/:slug" element={<SalonLayout />}>
@@ -125,7 +152,7 @@ const router = createBrowserRouter(
         </Route>
       </Route>
       <Route path="*" element={<Navigate to="/" replace />} />
-    </>,
+    </Route>,
   ),
   { basename: import.meta.env.BASE_URL.replace(/\/$/, '') || '/' },
 );

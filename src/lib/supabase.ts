@@ -7,6 +7,10 @@ if (!url || !key) {
   throw new Error('Missing VITE_SUPABASE_URL or VITE_SUPABASE_PUBLISHABLE_KEY. Copy .env.example to .env.local.');
 }
 
+/** Set when someone opens an expired or already used email link. */
+export const linkError = typeof window !== 'undefined' && /[#&]error(_code)?=/.test(window.location.hash)
+  ? 'That email link has expired or was already used. Sign in, or ask for a new link.' : null;
+
 export const supabase = createClient(url, key, {
   // Implicit flow: email links (sign-up confirmation, password recovery — including
   // ones sent from the Supabase dashboard) work on any device, not only the

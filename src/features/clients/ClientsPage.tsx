@@ -81,7 +81,7 @@ export function ClientsPage() {
                   <span className="meta"><span>{c.phone}</span><span>{c.visit_count} visit{c.visit_count === 1 ? '' : 's'}</span></span>
                 </span>
                 <span className="end-col">
-                  <b className="num">{formatINR(c.total_spent_paise)}</b>
+                  {(can('billing.create') || can('reports.view')) && <b className="num">{formatINR(c.total_spent_paise)}</b>}
                   <span className="muted" style={{ fontSize: 'var(--t-sm)' }}>{lastSeen(c.last_visit_at)}</span>
                 </span>
               </PushLink>
