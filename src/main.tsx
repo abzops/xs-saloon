@@ -33,6 +33,7 @@ const ClientsPage = lazy(() => import('./features/clients/ClientsPage').then((m)
 const ClientDetail = lazy(() => import('./features/clients/ClientDetail').then((m) => ({ default: m.ClientDetail })));
 const ServicesPage = lazy(() => import('./features/services/ServicesPage').then((m) => ({ default: m.ServicesPage })));
 const TeamPage = lazy(() => import('./features/team/TeamPage').then((m) => ({ default: m.TeamPage })));
+const EasyTeam = lazy(() => import('./features/easy/EasyTeam').then((m) => ({ default: m.EasyTeam })));
 const InventoryPage = lazy(() => import('./features/inventory/InventoryPage').then((m) => ({ default: m.InventoryPage })));
 const ReportsPage = lazy(() => import('./features/reports/ReportsPage').then((m) => ({ default: m.ReportsPage })));
 const SettingsPage = lazy(() => import('./features/settings/SettingsPage').then((m) => ({ default: m.SettingsPage })));
@@ -125,12 +126,17 @@ function SalonLayout() {
   return <SalonProvider key={ctx.data.salon.id} value={ctx.data}><Shell /></SalonProvider>;
 }
 
-/** Easy view or Full view, as chosen on this device. `?full=1` opens the detailed bill once. */
+/** Easy view or Full view, as chosen on this device. `?full=1` opens the detailed bill or team page once. */
 function HomeScreen() { return useView()[0] === 'easy' ? <EasyHome /> : <Dashboard />; }
 function BillScreen() {
   const [view] = useView();
   const [params] = useSearchParams();
   return view === 'easy' && !params.get('full') ? <EasyBill /> : <NewBillPage />;
+}
+function TeamScreen() {
+  const [view] = useView();
+  const [params] = useSearchParams();
+  return view === 'easy' && !params.get('full') ? <EasyTeam /> : <TeamPage />;
 }
 
 function Allow({ perm, children }: { perm?: string; children: ReactNode }) {
@@ -157,7 +163,7 @@ const router = createBrowserRouter(
           <Route path="clients" element={<Allow><ClientsPage /></Allow>} />
           <Route path="clients/:clientId" element={<Allow><ClientDetail /></Allow>} />
           <Route path="services" element={<Allow><ServicesPage /></Allow>} />
-          <Route path="team" element={<Allow><TeamPage /></Allow>} />
+          <Route path="team" element={<Allow><TeamScreen /></Allow>} />
           <Route path="inventory" element={<Allow><InventoryPage /></Allow>} />
           <Route path="reports" element={<Allow perm="reports.view"><ReportsPage /></Allow>} />
           <Route path="settings" element={<Allow><SettingsPage /></Allow>} />

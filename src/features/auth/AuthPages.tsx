@@ -5,6 +5,7 @@ import { Link, Navigate, useNavigate, useSearchParams } from 'react-router';
 import { useAuth } from '../../app/auth';
 import { Collapse, Logo, Notice, Segmented, useToast } from '../../components/ui';
 import { errorMessage } from '../../lib/errors';
+import { isUsername, loginEmail } from '../../lib/staffLogin';
 import { linkError, rpc, supabase } from '../../lib/supabase';
 import './auth.css';
 
@@ -61,7 +62,8 @@ export function LoginPage() {
   const { session } = useAuth();
   const [params] = useSearchParams();
   const [mode, setMode] = useState<'signin' | 'signup' | 'reset'>(params.get('mode') === 'signup' ? 'signup' : 'signin');
-  const [email, setEmail] = useState('');
+  // The WhatsApp message to staff opens /login?u=<username>.
+  const [email, setEmail] = useState(params.get('u') ?? '');
   const [password, setPassword] = useState('');
   const [name, setName] = useState('');
   const [error, setError] = useState<string | null>(linkError);
@@ -76,7 +78,8 @@ export function LoginPage() {
     setBusy(true);
     try {
       if (mode === 'signin') {
-        const { error } = await supabase.auth.signInWithPassword({ email: email.trim(), password });
+        const { error } = await supabase.auth.signInWithPassword({ email: loginEmail(email), password });
+        if (error && isUsername(email) && /Invalid login credentials/i.test(error.message)) throw new Error('Username or password is incorrect. Ask the salon owner if you need a new password.');
         if (error) throw error;
       } else if (mode === 'signup') {
         if (password.length < 8) throw new Error('Password should be at least 8 characters');
@@ -88,6 +91,7 @@ export function LoginPage() {
         if (error) throw error;
         if (!data.session) setSent(`Check ${email.trim()} for a confirmation link, then sign in.`);
       } else {
+        if (isUsername(email)) throw new Error('With a username, the salon owner gives you a new password. Ask them.');
         const { error } = await supabase.auth.resetPasswordForEmail(email.trim(), { redirectTo: appUrl() });
         if (error) throw error;
         setSent(`If ${email.trim()} has an account, a reset link is on its way.`);
@@ -128,7 +132,7 @@ export function LoginPage() {
             <Collapse open={mode === 'signup'}>
               <Row label="Your name" value={name} onChange={setName} autoComplete="name" tabIndex={mode === 'signup' ? 0 : -1} />
             </Collapse>
-            <Row label="Email" type="email" inputMode="email" value={email} onChange={setEmail} autoComplete="email" />
+            <Row label={mode === 'signin' ? 'Email or username' : 'Email'} type="email" inputMode="email" value={email} onChange={setEmail} autoComplete={mode === 'signin' ? 'username' : 'email'} />
             <Collapse open={mode !== 'reset'}>
               <PasswordRow value={password} onChange={setPassword} tabIndex={mode !== 'reset' ? 0 : -1}
                 autoComplete={mode === 'signup' ? 'new-password' : 'current-password'} />
@@ -178,7 +182,19 @@ export function SetNewPassword() {
   );
 }
 
+/** A login made by a salon owner cannot start a new salon. If the owner turned it off, say so. */
 export function SetupSalon() {
+  const { session } = useAuth();
+  if (!session?.user.app_metadata?.xs_staff_login) return <NewSalon />;
+  return (
+    <AuthLayout back={false}>
+      <div className="ios-titles"><h1>No access right now</h1><p className="muted">The salon owner has turned off this login. Ask them to turn it on again.</p></div>
+      <button type="button" className="btn block xl" onClick={() => supabase.auth.signOut()}>Sign out</button>
+    </AuthLayout>
+  );
+}
+
+function NewSalon() {
   const navigate = useNavigate();
   const qc = useQueryClient();
   const [name, setName] = useState('');

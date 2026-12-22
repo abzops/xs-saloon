@@ -1,4 +1,4 @@
-import { useLang } from '../../lib/view';
+import { useLang, type AppLang } from '../../lib/view';
 
 const en = {
   home: 'Home', bookings: 'Bookings', bills: 'Bills', clients: 'Clients', more: 'More',
@@ -16,6 +16,13 @@ const en = {
   when: 'Which day and time?', today: 'Today', tomorrow: 'Tomorrow', otherDay: 'Another day', noTimes: 'No free time on this day. Choose another day or person.', morning: 'Morning', afternoon: 'Afternoon', evening: 'Evening',
   bookIt: 'Book it', booked: 'Booked', bookedSeeDay: 'See that day', bookAnother: 'Book another client',
   arrived: 'Client arrived', makeBill: 'Make bill', paid: 'Bill made', dayEmpty: 'No bookings on this day.', prevDay: 'Day before', nextDay: 'Day after', leave: 'Staff leave',
+  team: 'Team', addStaff: 'Add a staff member', staffName: 'What is their name?', staffPhone: 'What is their WhatsApp number?', staffPhoneWhy: 'You will send their login to this number.', noPhone: 'Skip, no number',
+  staffRole: 'What will they do?', roleStylist: 'Stylist', roleStylistSub: 'Takes bookings. Does not see money.', roleReceptionist: 'Receptionist', roleReceptionistSub: 'Takes bookings, makes bills, manages clients.', roleManager: 'Manager', roleManagerSub: 'Everything except settings and team.', roleOwner: 'Owner',
+  saveLogin: 'Save and make login', saveNoLogin: 'Save without a login', loginsFull: (n: number) => `Your plan includes ${n} staff logins and all are in use. You can still save this person without a login.`,
+  loginReady: 'Login is ready', passwordReady: 'New password is ready', username: 'Username', password: 'Password', messageLang: 'WhatsApp message language', sendLogin: 'Send on WhatsApp', copyLogin: 'Copy the message', copied: 'Copied', copyFailed: 'Could not copy. Write it down instead.',
+  noNumber: 'No WhatsApp number is saved for this person. Copy the message or write it down.', onceOnly: 'The password is shown only now. If it is lost, make a new one from Team.', done: 'Done', wait: 'Please wait…',
+  hasLogin: 'Has a login', noLogin: 'No login', isOff: 'Turned off', waitingEmail: 'Email invite not used yet', you: 'you', makeLogin: 'Make a login', newPassword: 'Make a new password', ownEmail: 'Signs in with their own email. They can use “Forgot password” on the sign-in page.',
+  turnOff: 'Turn off', turnOn: 'Turn on again', turnOffAsk: (n: string) => `Turn off ${n}? They can no longer open the app or take bookings. Old bills and bookings stay.`, yesOff: 'Yes, turn off', no: 'No, go back', staffMore: 'Work days, commission and more', savedNoLogin: 'Saved, but the login was not made.',
   fullView: 'Switch to full view', easyView: 'Switch to easy view',
 };
 type Words = typeof en;
@@ -36,10 +43,18 @@ const ml: Words = {
   when: 'ഏത് ദിവസം, എത്ര മണിക്ക്?', today: 'ഇന്ന്', tomorrow: 'നാളെ', otherDay: 'മറ്റൊരു ദിവസം', noTimes: 'ഈ ദിവസം ഒഴിവില്ല. മറ്റൊരു ദിവസമോ ആളെയോ നോക്കുക.', morning: 'രാവിലെ', afternoon: 'ഉച്ചയ്ക്ക്', evening: 'വൈകുന്നേരം',
   bookIt: 'ബുക്ക് ചെയ്യുക', booked: 'ബുക്ക് ആയി', bookedSeeDay: 'ആ ദിവസം കാണുക', bookAnother: 'അടുത്ത ബുക്കിങ്',
   arrived: 'ആൾ എത്തി', makeBill: 'ബിൽ ചെയ്യുക', paid: 'ബിൽ ചെയ്തു', dayEmpty: 'ഈ ദിവസം ബുക്കിങ് ഇല്ല.', prevDay: 'തലേ ദിവസം', nextDay: 'അടുത്ത ദിവസം', leave: 'സ്റ്റാഫ് ലീവ്',
+  team: 'സ്റ്റാഫ്', addStaff: 'പുതിയ സ്റ്റാഫിനെ ചേർക്കുക', staffName: 'പേര് എന്താണ്?', staffPhone: 'വാട്സ്ആപ്പ് നമ്പർ എന്താണ്?', staffPhoneWhy: 'ലോഗിൻ വിവരങ്ങൾ ഈ നമ്പറിലേക്ക് അയയ്ക്കാം.', noPhone: 'നമ്പർ ഇല്ല, അടുത്തത്',
+  staffRole: 'എന്താണ് ജോലി?', roleStylist: 'സ്റ്റൈലിസ്റ്റ്', roleStylistSub: 'ബുക്കിങ് എടുക്കാം. പണത്തിന്റെ കണക്ക് കാണില്ല.', roleReceptionist: 'റിസപ്ഷൻ', roleReceptionistSub: 'ബുക്കിങ്, ബിൽ, കസ്റ്റമേഴ്സ്.', roleManager: 'മാനേജർ', roleManagerSub: 'സെറ്റിങ്സും സ്റ്റാഫും ഒഴികെ എല്ലാം.', roleOwner: 'ഉടമ',
+  saveLogin: 'സേവ് ചെയ്ത് ലോഗിൻ ഉണ്ടാക്കുക', saveNoLogin: 'ലോഗിൻ ഇല്ലാതെ സേവ് ചെയ്യുക', loginsFull: (n) => `നിങ്ങളുടെ പ്ലാനിൽ ${n} സ്റ്റാഫ് ലോഗിൻ ആണ് ഉള്ളത്. എല്ലാം ഉപയോഗിച്ചു. ലോഗിൻ ഇല്ലാതെ ഈ ആളെ ചേർക്കാം.`,
+  loginReady: 'ലോഗിൻ റെഡി', passwordReady: 'പുതിയ പാസ്‌വേഡ് റെഡി', username: 'Username', password: 'Password', messageLang: 'വാട്സ്ആപ്പ് മെസ്സേജിന്റെ ഭാഷ', sendLogin: 'വാട്സ്ആപ്പിൽ അയയ്ക്കുക', copyLogin: 'മെസ്സേജ് കോപ്പി ചെയ്യുക', copied: 'കോപ്പി ആയി', copyFailed: 'കോപ്പി ആയില്ല. എഴുതി വെക്കുക.',
+  noNumber: 'ഈ ആളുടെ വാട്സ്ആപ്പ് നമ്പർ ഇല്ല. മെസ്സേജ് കോപ്പി ചെയ്യുക, അല്ലെങ്കിൽ എഴുതി വെക്കുക.', onceOnly: 'പാസ്‌വേഡ് ഇപ്പോൾ മാത്രമേ കാണൂ. മറന്നാൽ സ്റ്റാഫിൽ പോയി പുതിയത് ഉണ്ടാക്കാം.', done: 'കഴിഞ്ഞു', wait: 'കാത്തിരിക്കുക…',
+  hasLogin: 'ലോഗിൻ ഉണ്ട്', noLogin: 'ലോഗിൻ ഇല്ല', isOff: 'ഓഫ് ആണ്', waitingEmail: 'ഇമെയിൽ വഴി ഇതുവരെ ചേർന്നിട്ടില്ല', you: 'നിങ്ങൾ', makeLogin: 'ലോഗിൻ ഉണ്ടാക്കുക', newPassword: 'പുതിയ പാസ്‌വേഡ് ഉണ്ടാക്കുക', ownEmail: 'സ്വന്തം ഇമെയിൽ ഉപയോഗിച്ചാണ് ലോഗിൻ. പാസ്‌വേഡ് മറന്നാൽ ലോഗിൻ പേജിലെ “Forgot password” ഉപയോഗിക്കാം.',
+  turnOff: 'ഓഫ് ചെയ്യുക', turnOn: 'വീണ്ടും ഓൺ ചെയ്യുക', turnOffAsk: (n) => `${n}-നെ ഓഫ് ചെയ്യണോ? പിന്നെ ആപ്പ് തുറക്കാനോ ബുക്കിങ് എടുക്കാനോ പറ്റില്ല. പഴയ ബില്ലും ബുക്കിങ്ങും അവിടെത്തന്നെ ഉണ്ടാകും.`, yesOff: 'അതെ, ഓഫ് ചെയ്യുക', no: 'വേണ്ട', staffMore: 'ജോലി ദിവസം, കമ്മീഷൻ, മറ്റു കാര്യങ്ങൾ', savedNoLogin: 'സേവ് ആയി, പക്ഷേ ലോഗിൻ ആയില്ല.',
   fullView: 'മുഴുവൻ വ്യൂ കാണുക', easyView: 'എളുപ്പമുള്ള വ്യൂ കാണുക',
 };
 
-export function useWords() {
+/** The words in the chosen language. Screens that are only in English pass 'en'. */
+export function useWords(only?: AppLang) {
   const [lang] = useLang();
-  return lang === 'ml' ? ml : en;
+  return (only ?? lang) === 'ml' ? ml : en;
 }

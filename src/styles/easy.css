@@ -55,3 +55,9 @@ html[data-view="easy"]:has(.ez-foot) .tabbar { display: none; }
 .ez-done { justify-items: center; text-align: center; padding-top: 32px; }
 .ez-done svg { color: var(--ok); }
 .ez-amount { font-size: 2rem; font-weight: 700; letter-spacing: -0.02em; }
+
+/* A staff login, shown once: easy to read out loud. */
+.cred { display: grid; gap: 14px; margin: 0; padding: 18px; border-radius: var(--r-lg); background: var(--paper-2); }
+.cred dt { color: var(--graphite); font-size: 0.9rem; }
+.cred dd { margin: 2px 0 0; font-size: 1.35rem; font-weight: 700; letter-spacing: 0.03em; overflow-wrap: anywhere; user-select: all; }
+.cred-message { margin: 0; padding: 12px 14px; border-radius: 12px; background: var(--paper-2); white-space: pre-wrap; overflow-wrap: anywhere; font: inherit; font-size: 0.92rem; line-height: 1.45; }

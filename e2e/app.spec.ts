@@ -1,6 +1,6 @@
 import { expect, test, type Page } from '@playwright/test';
 import { readFileSync } from 'node:fs';
-import { stub, TOKEN } from './api';
+import { id, person, stub, TOKEN } from './api';
 
 const errors: string[] = [];
 test.beforeEach(({ page }) => {
@@ -271,4 +271,120 @@ test('a stylist in Easy view sees bookings, not money', async ({ page }) => {
   await expect(page.getByRole('link', { name: /Book a client/ })).toBeVisible();
   await expect(page.getByText('New bill')).toHaveCount(0);
   await expect(page.getByText('Sales today')).toHaveCount(0);
+});
+
+const wa = async (page: Page) => decodeURIComponent((await page.getByRole('link', { name: /WhatsApp|വാട്സ്ആപ്പ/ }).getAttribute('href'))!);
+
+test('Easy view: add staff in three questions and send the login on WhatsApp', async ({ page }) => {
+  const calls = await stub(page, 'owner', EASY);
+  await page.goto('/s/glow/team');
+  await clean(page);
+  await page.getByRole('button', { name: 'Add a staff member' }).click();
+  await page.getByLabel('Name').fill('Meera Das');
+  await page.getByRole('button', { name: 'Next' }).click();
+  await expect(page.getByRole('button', { name: 'Next' })).toBeDisabled();
+  await page.getByLabel('Phone number').fill('0000000002');
+  await page.getByRole('button', { name: 'Next' }).click();
+  await page.getByRole('button', { name: /^Receptionist/ }).click();
+  await clean(page);
+  await page.getByRole('button', { name: 'Save and make login' }).click();
+  await expect(page.getByRole('heading', { name: 'Login is ready' })).toBeVisible();
+  expect(calls.find((c) => c.fn === 'save_staff')?.body).toMatchObject({ p_staff: null, p_display_name: 'Meera Das', p_phone: '0000000002', p_email: null, p_role: 'receptionist', p_bookable: false });
+  expect(calls.find((c) => c.fn === 'staff:create')?.body).toEqual({ action: 'create', salon: id(1), staff: id(3) });
+  await expect(page.getByTestId('staff-username')).toHaveText('meera.glow');
+  expect(await wa(page)).toMatch(/^https:\/\/wa\.me\/910000000002\?text=Hi Meera, .*\/login\?u=meera\.glow\nUsername: meera\.glow\nPassword: k7Qm-x3Fp/s);
+  await clean(page);
+  await page.getByRole('button', { name: 'മലയാളം' }).click();
+  expect(await wa(page)).toContain('ഹായ് Meera');
+  await page.getByRole('button', { name: 'Done' }).click();
+  await expect(page.getByRole('heading', { name: 'Team' })).toBeVisible();
+});
+
+test('Easy view: new password for a username login, not for an email login', async ({ page }) => {
+  const calls = await stub(page, 'owner', { ...EASY, team: [{ ...person(5, 'Meera', '#9B5DE5'), user_id: id(95), username: 'meera.glow' }, { ...person(6, 'Old Email', '#9B5DE5'), user_id: id(96), email: 'old@example.com' }] });
+  await page.goto('/s/glow/team');
+  await page.getByRole('button', { name: /Old Email/ }).click();
+  await expect(page.getByText('Signs in with their own email')).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Make a new password' })).toHaveCount(0);
+  await page.getByRole('button', { name: 'Back' }).click();
+  await page.getByRole('button', { name: /Meera/ }).click();
+  await clean(page);
+  await page.getByRole('button', { name: 'Make a new password' }).click();
+  await expect(page.getByRole('heading', { name: 'New password is ready' })).toBeVisible();
+  expect(calls.find((c) => c.fn.startsWith('staff:'))?.body).toEqual({ action: 'reset', salon: id(1), staff: id(5) });
+  await page.getByRole('button', { name: 'Done' }).click();
+  await page.getByRole('button', { name: /Meera/ }).click();
+  await page.getByRole('button', { name: 'Turn off' }).click();
+  await page.getByRole('button', { name: 'Yes, turn off' }).click();
+  await expect(page.getByRole('heading', { name: 'Team' })).toBeVisible();
+  expect(calls.find((c) => c.fn === 'save_staff')?.body).toMatchObject({ p_staff: id(5), p_status: 'inactive', p_commission_bp: 1000, p_work_days: [0, 1, 2, 3, 4, 5, 6] });
+  await page.getByRole('button', { name: /Meera/ }).click();
+  await page.getByRole('link', { name: /Work days/ }).click();
+  await expect(page.getByRole('dialog').getByLabel('Username')).toHaveValue('meera.glow');
+});
+
+test('Easy view: when the plan has no login left, the person is saved without one', async ({ page }) => {
+  const calls = await stub(page, 'owner', { ...EASY, staff_login_room: { used: 2, limit: 2 } });
+  await page.goto('/s/glow/team');
+  await page.getByRole('button', { name: 'Add a staff member' }).click();
+  await page.getByLabel('Name').fill('Meera');
+  await page.getByRole('button', { name: 'Next' }).click();
+  await page.getByRole('button', { name: 'Skip, no number' }).click();
+  await expect(page.getByText('Your plan includes 2 staff logins')).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Save and make login' })).toHaveCount(0);
+  await page.getByRole('button', { name: 'Save without a login' }).click();
+  await expect(page.getByRole('heading', { name: 'Team' })).toBeVisible();
+  expect(calls.some((c) => c.fn.startsWith('staff:'))).toBe(false);
+});
+
+test('Easy view: if only the login fails, the person is saved and it says why', async ({ page }) => {
+  await stub(page, 'owner', { ...EASY, staffLogin: new Error('That username was just taken. Please try again.') });
+  await page.goto('/s/glow/team');
+  await page.getByRole('button', { name: 'Add a staff member' }).click();
+  await page.getByLabel('Name').fill('Rinu');
+  await page.getByRole('button', { name: 'Next' }).click();
+  await page.getByRole('button', { name: 'Skip, no number' }).click();
+  await page.getByRole('button', { name: 'Save and make login' }).click();
+  await expect(page.getByText('Saved, but the login was not made. That username was just taken')).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Make a login' })).toBeVisible();
+});
+
+test('Full view: add a member with a login, no email asked', async ({ page }) => {
+  const calls = await stub(page, 'owner');
+  await page.goto('/s/glow/team');
+  await page.getByRole('button', { name: 'Add team member' }).click();
+  const sheet = page.getByRole('dialog');
+  await sheet.getByLabel('Name', { exact: true }).fill('Meera Das');
+  await sheet.getByLabel('WhatsApp number').fill('0000000002');
+  await expect(sheet.getByLabel('Login email')).toHaveCount(0);
+  await sheet.getByRole('button', { name: 'Save and make login' }).click();
+  await expect(page.getByRole('dialog', { name: 'Login is ready' }).getByTestId('staff-password')).toHaveText('k7Qm-x3Fp');
+  expect(calls.filter((c) => c.fn === 'staff:create')).toHaveLength(1);
+  await clean(page);
+});
+
+test('staff sign in with a username; the link fills it in', async ({ page }) => {
+  await stub(page);
+  const asked: string[] = [];
+  await page.route('**/auth/v1/token*', (r) => { asked.push(r.request().postDataJSON().email); return r.fulfill({ status: 400, headers: { 'access-control-allow-origin': '*' }, json: { error_code: 'invalid_credentials', msg: 'Invalid login credentials' } }); });
+  await page.goto('/login?u=meera.glow');
+  await expect(page.getByLabel('Email or username')).toHaveValue('meera.glow');
+  await page.getByLabel('Password', { exact: true }).fill('wrong');
+  await page.locator('form').getByRole('button', { name: 'Sign in' }).click();
+  await expect(page.getByText('Username or password is incorrect')).toBeVisible();
+  await page.getByLabel('Email or username').fill('owner@example.com');
+  await page.locator('form').getByRole('button', { name: 'Sign in' }).click();
+  await expect(page.getByText('Email or password is incorrect')).toBeVisible();
+  expect(asked).toEqual(['meera.glow@staff.xelorsoft.com', 'owner@example.com']);
+  await page.getByRole('button', { name: 'Forgot password?' }).click();
+  await page.getByLabel('Email').fill('meera.glow');
+  await page.getByRole('button', { name: 'Send link' }).click();
+  await expect(page.getByText('the salon owner gives you a new password')).toBeVisible();
+});
+
+test('a login the owner turned off cannot start a new salon', async ({ page }) => {
+  await stub(page, 'stylist', { my_salons: [] }, {}, { xs_staff_login: true });
+  await page.goto('/');
+  await expect(page.getByRole('heading', { name: 'No access right now' })).toBeVisible();
+  await expect(page.getByText('Set up your salon')).toHaveCount(0);
 });

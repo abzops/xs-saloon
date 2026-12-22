@@ -1,7 +1,7 @@
 import type { Page } from '@playwright/test';
 
 const now = Date.now();
-const id = (n: number) => `00000000-0000-4000-8000-${String(n).padStart(12, '0')}`;
+export const id = (n: number) => `00000000-0000-4000-8000-${String(n).padStart(12, '0')}`;
 export const TOKEN = id(77);
 const today = new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Kolkata' }).format(new Date());
 const at = (h: number, m = 0) => new Date(`${today}T${String(h).padStart(2, '0')}:${String(m).padStart(2, '0')}:00+05:30`).toISOString();
@@ -12,7 +12,7 @@ const PERMS: Record<string, string[]> = {
 const salon = { id: id(1), name: 'Glow Studio', slug: 'glow', phone: '+910000000000', email: null, address: 'Main Street', city: null, timezone: 'Asia/Kolkata', currency: 'INR',
   gstin: null, gst_enabled: true, gst_rate_bp: 500, prices_include_tax: true, open_time: '09:00:00', close_time: '21:00:00', slot_minutes: 30, booking_enabled: true, booking_note: null,
   invoice_prefix: 'GS', invoice_seq: 41, client_seq: 9, status: 'active', is_demo: false, upi_id: 'glow@okbank', onboarded_at: null, created_at: at(9) };
-const person = (n: number, name: string, color: string, role = 'stylist') => ({ id: id(n), salon_id: id(1), user_id: null, role, display_name: name, title: null, phone: null, email: null, color,
+export const person = (n: number, name: string, color: string, role = 'stylist') => ({ id: id(n), salon_id: id(1), user_id: null, role, display_name: name, title: null, phone: null, email: null, username: null as string | null, color,
   commission_bp: 1000, product_commission_bp: 500, bookable: true, work_days: [0, 1, 2, 3, 4, 5, 6], work_start: null, work_end: null, sort: n, status: 'active' });
 const client = { id: id(30), salon_id: id(1), client_no: 1, full_name: 'Lakshmi Nair', phone: '+910000000001', email: null, gender: 'female', date_of_birth: null, anniversary: null, notes: null,
   tags: [], source: 'walk_in', marketing_opt_in: true, visit_count: 4, total_spent_paise: 640000, last_visit_at: at(9), status: 'active', created_at: at(9) };
@@ -25,7 +25,7 @@ const appts = [[2, 10, 0], [3, 11, 30], [4, 14, 0]].map(([s, h, i], k) => ({ id:
 export type Calls = { fn: string; body: Record<string, unknown> }[];
 
 /** Serves every API call the app makes and records what it tried to write. */
-export async function stub(page: Page, role?: 'owner' | 'stylist', over: Record<string, unknown> = {}, sub: Record<string, unknown> = {}): Promise<Calls> {
+export async function stub(page: Page, role?: 'owner' | 'stylist', over: Record<string, unknown> = {}, sub: Record<string, unknown> = {}, userMeta: Record<string, unknown> = {}): Promise<Calls> {
   const calls: Calls = [];
   if (!over.easy) await page.addInitScript(() => { if (!localStorage.getItem('xs-view')) localStorage.setItem('xs-view', 'full'); });
   const uid = id(99);
@@ -33,11 +33,11 @@ export async function stub(page: Page, role?: 'owner' | 'stylist', over: Record<
     const b = (o: object) => Buffer.from(JSON.stringify(o)).toString('base64url');
     const exp = Math.floor(now / 1000) + 86400;
     const session = { access_token: `${b({ alg: 'HS256' })}.${b({ sub: uid, exp, role: 'authenticated' })}.sig`, refresh_token: 'r', token_type: 'bearer', expires_in: 86400, expires_at: exp,
-      user: { id: uid, email: 'test@example.com', aud: 'authenticated', app_metadata: {}, user_metadata: {}, created_at: at(9) } };
+      user: { id: uid, email: 'test@example.com', aud: 'authenticated', app_metadata: userMeta, user_metadata: {}, created_at: at(9) } };
     await page.addInitScript((s) => localStorage.setItem('sb-rcsqahulcjzdacmvqvem-auth-token', JSON.stringify(s)), session);
   }
   const me = { ...person(2, 'Anu', '#EB6834', role ?? 'owner'), user_id: uid };
-  const team = [me, person(3, 'Rinu', '#2A78D6'), person(4, 'Sajith', '#1BAF7A')];
+  const team = [me, person(3, 'Rinu', '#2A78D6'), person(4, 'Sajith', '#1BAF7A'), ...((over.team as ReturnType<typeof person>[]) ?? [])];
   const money = role === 'owner' ? { revenue_today: 1845000, collected_today: 1845000, bills_today: 23, methods_today: { upi: 1135000, cash: 710000 }, dues_paise: 120000, revenue_month: 32000000, expenses_month: 9000000, last7: [] } : {};
   let cancelled = false;
   const fns: Record<string, unknown> = {
@@ -46,6 +46,7 @@ export async function stub(page: Page, role?: 'owner' | 'stylist', over: Record<
     public_salon: { ...salon, note: null, demo: false, today, categories: [{ id: id(10), name: 'Hair' }], services, staff: team.map((s) => ({ id: s.id, name: s.display_name, title: null, color: s.color })) },
     public_slots: ['10:00', '10:30', '15:00'],
     public_book: { ref: 'ABC123', token: TOKEN, salon: salon.name, phone: salon.phone, start: `${today}T10:30`, staff: 'Anu', total_paise: 60000 },
+    save_staff: id(3), staff_login_room: { used: 1, limit: null },
     checkout: { invoice_id: id(70) }, add_time_off: { id: id(80), clashes: 1 },
     sales_report: { totals: { bills: 2, gross: 1, discount: 0, tax: 23000, net: 223000, tips: 0, avg_bill: 111500, due: 0 }, service_revenue: 105000, product_revenue: 118000, expenses: 0,
       by_day: [{ d: today, v: 223000, n: 2 }], by_method: [{ method: 'upi', amount: 223000 }], by_staff: [{ id: id(2), name: 'Nair, Anu', color: '#EB6834', revenue: 223000, services: 1, products: 1, commission: 10000, bills: 2 }],
@@ -82,6 +83,12 @@ export async function stub(page: Page, role?: 'owner' | 'stylist', over: Record<
       const body = req.postDataJSON();
       calls.push({ fn: `billing:${body.action}`, body });
       return send(body.action === 'start' ? { url: 'http://127.0.0.1:4173/theme.js?razorpay' } : { paid: true });
+    }
+    if (path.endsWith('/functions/v1/staff-login')) {
+      const body = req.postDataJSON();
+      calls.push({ fn: `staff:${body.action}`, body });
+      const v = over.staffLogin;
+      return v instanceof Error ? send({ error: v.message }, 400) : send({ username: 'meera.glow', password: 'k7Qm-x3Fp', name: 'Meera Das', phone: '+910000000002', role: 'stylist' });
     }
     const table = path.match(/\/rest\/v1\/(\w+)/)?.[1];
     if (!table) return send({});

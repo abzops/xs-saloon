@@ -9,7 +9,7 @@ export type Salon = {
 };
 export type Subscription = { salon_id: string; plan: string; status: 'trialing' | 'active' | 'past_due' | 'cancelled'; trial_ends_at: string; paid_until: string | null; complimentary: boolean };
 export type Staff = {
-  id: string; salon_id: string; user_id: string | null; role: Role; display_name: string; title: string | null; phone: string | null; email: string | null;
+  id: string; salon_id: string; user_id: string | null; role: Role; display_name: string; title: string | null; phone: string | null; email: string | null; username: string | null;
   color: string; commission_bp: number; product_commission_bp: number; bookable: boolean; work_days: number[]; work_start: string | null; work_end: string | null;
   sort: number; status: 'active' | 'inactive';
 };
