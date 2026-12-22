@@ -1,0 +1,45 @@
+import { useLang } from '../../lib/view';
+
+const en = {
+  home: 'Home', bookings: 'Bookings', bills: 'Bills', clients: 'Clients', more: 'More',
+  hello: 'What would you like to do?', newBill: 'New bill', newBillSub: 'Client is paying now', book: 'Book a client', bookSub: 'For today or another day',
+  todayList: 'Today’s bookings', findClient: 'Find a client', findClientSub: 'Name or phone number', salesToday: 'Sales today', nBills: (n: number) => `${n} bill${n === 1 ? '' : 's'}`,
+  nBookings: (n: number) => (n ? `${n} booking${n === 1 ? '' : 's'}` : 'No bookings yet'), comingUp: 'Coming up today', nothing: 'No more bookings today.',
+  start: 'Get your salon ready', startServices: 'Check your services and prices', startTeam: 'Add your team', startHours: 'Set your opening hours',
+  step: (n: number, of: number) => `Step ${n} of ${of}`, back: 'Back', next: 'Next', change: 'Change',
+  whoBill: 'Who is the bill for?', whoBook: 'Who is coming?', search: 'Type a name or phone number', recent: 'Recent clients', visits: (n: number) => (n ? `${n} visit${n === 1 ? '' : 's'}` : 'New client'),
+  noMatch: 'No client found with that.', addClient: 'Add a new client', name: 'Name', phone: 'Phone number', saveClient: 'Save client', noName: 'Skip, bill without a name',
+  whatBill: 'What was done?', whatBook: 'What do they want?', all: 'All', minutes: (n: number) => `${n} min`, didBy: 'Who did it?', withWhom: 'Who will do it?', pickPerson: 'Choose the person to go on.', pickService: 'Tap one or more services.',
+  pay: 'How did they pay?', total: 'Total', cash: 'Cash', upi: 'UPI (GPay, PhonePe)', card: 'Card', later: 'Will pay later', laterNeeds: 'To pay later, first go back and choose the client.',
+  included: 'included', discount: 'Give a discount', discountAmount: 'Discount in rupees', saveBill: 'Save bill', options: 'Products, tip or split payment',
+  saved: 'Bill saved', savedDue: (a: string) => `${a} still to be paid`, sendBill: 'Print or send the bill', another: 'Make another bill',
+  when: 'Which day and time?', today: 'Today', tomorrow: 'Tomorrow', otherDay: 'Another day', noTimes: 'No free time on this day. Choose another day or person.', morning: 'Morning', afternoon: 'Afternoon', evening: 'Evening',
+  bookIt: 'Book it', booked: 'Booked', bookedSeeDay: 'See that day', bookAnother: 'Book another client',
+  arrived: 'Client arrived', makeBill: 'Make bill', paid: 'Bill made', dayEmpty: 'No bookings on this day.', prevDay: 'Day before', nextDay: 'Day after', leave: 'Staff leave',
+  fullView: 'Switch to full view', easyView: 'Switch to easy view',
+};
+type Words = typeof en;
+
+const ml: Words = {
+  home: 'ഹോം', bookings: 'ബുക്കിങ്', bills: 'ബില്ലുകൾ', clients: 'കസ്റ്റമേഴ്സ്', more: 'കൂടുതൽ',
+  hello: 'എന്താണ് ചെയ്യേണ്ടത്?', newBill: 'പുതിയ ബിൽ', newBillSub: 'ഇപ്പോൾ പണം വാങ്ങാൻ', book: 'ബുക്കിങ് എടുക്കാം', bookSub: 'ഇന്നത്തേക്കോ മറ്റൊരു ദിവസത്തേക്കോ',
+  todayList: 'ഇന്നത്തെ ബുക്കിങ്', findClient: 'കസ്റ്റമറെ കണ്ടെത്താം', findClientSub: 'പേര് അല്ലെങ്കിൽ ഫോൺ നമ്പർ', salesToday: 'ഇന്നത്തെ വിൽപ്പന', nBills: (n) => `${n} ബിൽ`,
+  nBookings: (n) => (n ? `${n} ബുക്കിങ്` : 'ബുക്കിങ് ഒന്നുമില്ല'), comingUp: 'ഇന്ന് ഇനി വരാനുള്ളവർ', nothing: 'ഇന്ന് ഇനി ബുക്കിങ് ഇല്ല.',
+  start: 'സലൂൺ തയ്യാറാക്കാം', startServices: 'സർവീസും വിലയും നോക്കുക', startTeam: 'സ്റ്റാഫിനെ ചേർക്കുക', startHours: 'തുറക്കുന്ന സമയം ഇടുക',
+  step: (n, of) => `ഘട്ടം ${n} / ${of}`, back: 'പിന്നോട്ട്', next: 'അടുത്തത്', change: 'മാറ്റുക',
+  whoBill: 'ആർക്കാണ് ബിൽ?', whoBook: 'ആരാണ് വരുന്നത്?', search: 'പേരോ ഫോൺ നമ്പറോ എഴുതുക', recent: 'അടുത്തിടെ വന്നവർ', visits: (n) => (n ? `${n} തവണ വന്നു` : 'പുതിയ ആൾ'),
+  noMatch: 'അങ്ങനെ ആരെയും കണ്ടില്ല.', addClient: 'പുതിയ ആളെ ചേർക്കുക', name: 'പേര്', phone: 'ഫോൺ നമ്പർ', saveClient: 'സേവ് ചെയ്യുക', noName: 'പേരില്ലാതെ ബിൽ ചെയ്യാം',
+  whatBill: 'എന്തൊക്കെ ചെയ്തു?', whatBook: 'എന്താണ് ചെയ്യേണ്ടത്?', all: 'എല്ലാം', minutes: (n) => `${n} മിനിറ്റ്`, didBy: 'ആരാണ് ചെയ്തത്?', withWhom: 'ആരാണ് ചെയ്യുക?', pickPerson: 'ആളെ തിരഞ്ഞെടുക്കുക.', pickService: 'സർവീസിൽ തൊടുക. ഒന്നിലധികം ആകാം.',
+  pay: 'പണം എങ്ങനെ തന്നു?', total: 'ആകെ', cash: 'ക്യാഷ്', upi: 'UPI (GPay, PhonePe)', card: 'കാർഡ്', later: 'പിന്നെ തരും', laterNeeds: 'പിന്നെ തരാൻ ആണെങ്കിൽ, ആദ്യം പിന്നോട്ട് പോയി ആളെ തിരഞ്ഞെടുക്കുക.',
+  included: 'ഉൾപ്പെടെ', discount: 'ഡിസ്കൗണ്ട് കൊടുക്കാം', discountAmount: 'ഡിസ്കൗണ്ട് (രൂപ)', saveBill: 'ബിൽ സേവ് ചെയ്യുക', options: 'പ്രോഡക്ട്, ടിപ്പ്, പല രീതിയിൽ പണം',
+  saved: 'ബിൽ സേവ് ആയി', savedDue: (a) => `${a} കിട്ടാനുണ്ട്`, sendBill: 'ബിൽ പ്രിന്റ് ചെയ്യുക / അയയ്ക്കുക', another: 'അടുത്ത ബിൽ',
+  when: 'ഏത് ദിവസം, എത്ര മണിക്ക്?', today: 'ഇന്ന്', tomorrow: 'നാളെ', otherDay: 'മറ്റൊരു ദിവസം', noTimes: 'ഈ ദിവസം ഒഴിവില്ല. മറ്റൊരു ദിവസമോ ആളെയോ നോക്കുക.', morning: 'രാവിലെ', afternoon: 'ഉച്ചയ്ക്ക്', evening: 'വൈകുന്നേരം',
+  bookIt: 'ബുക്ക് ചെയ്യുക', booked: 'ബുക്ക് ആയി', bookedSeeDay: 'ആ ദിവസം കാണുക', bookAnother: 'അടുത്ത ബുക്കിങ്',
+  arrived: 'ആൾ എത്തി', makeBill: 'ബിൽ ചെയ്യുക', paid: 'ബിൽ ചെയ്തു', dayEmpty: 'ഈ ദിവസം ബുക്കിങ് ഇല്ല.', prevDay: 'തലേ ദിവസം', nextDay: 'അടുത്ത ദിവസം', leave: 'സ്റ്റാഫ് ലീവ്',
+  fullView: 'മുഴുവൻ വ്യൂ കാണുക', easyView: 'എളുപ്പമുള്ള വ്യൂ കാണുക',
+};
+
+export function useWords() {
+  const [lang] = useLang();
+  return lang === 'ml' ? ml : en;
+}

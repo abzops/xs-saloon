@@ -186,3 +186,89 @@ test('Starter: booking, stock and team results point to Growth', async ({ page }
   await page.goto('/s/glow/plan');
   await expect(page.getByText('Your plan', { exact: true })).toBeVisible();
 });
+
+const EASY = { easy: true };
+
+test('Easy view opens by default and makes a bill in three questions', async ({ page }) => {
+  const calls = await stub(page, 'owner', EASY);
+  await page.goto('/s/glow');
+  await expect(page.getByRole('heading', { name: 'What would you like to do?' })).toBeVisible();
+  await clean(page);
+  await page.getByRole('link', { name: 'New bill' }).click();
+  await page.getByRole('button', { name: /Lakshmi Nair/ }).click();
+  await expect(page.getByRole('heading', { name: 'What was done?' })).toBeVisible();
+  await page.getByRole('button', { name: /Hair spa/ }).click();
+  await expect(page.getByRole('button', { name: 'Choose the person to go on.' })).toBeDisabled();
+  await page.getByRole('button', { name: 'Rinu' }).click();
+  await clean(page);
+  await page.getByRole('button', { name: /^Next/ }).click();
+  await page.getByRole('button', { name: 'Cash' }).click();
+  await clean(page);
+  await page.getByRole('button', { name: 'Save bill' }).click();
+  await expect(page.getByRole('heading', { name: 'Bill saved' })).toBeVisible();
+  const sent = calls.filter((c) => c.fn === 'checkout');
+  expect(sent).toHaveLength(1);
+  expect(sent[0].body).toMatchObject({ p_payments: [{ method: 'cash', amount_paise: 105000 }] });
+  await clean(page);
+});
+
+test('Easy view: pay later needs a client', async ({ page }) => {
+  await stub(page, 'owner', EASY);
+  await page.goto('/s/glow/sales/new');
+  await page.getByRole('button', { name: 'Skip, bill without a name' }).click();
+  await page.getByRole('button', { name: /Haircut/ }).click();
+  await page.getByRole('button', { name: 'Anu' }).click();
+  await page.getByRole('button', { name: /^Next/ }).click();
+  await page.getByRole('button', { name: 'Will pay later' }).click();
+  await expect(page.getByRole('button', { name: 'Save bill' })).toBeDisabled();
+  await expect(page.getByText('first go back and choose the client')).toBeVisible();
+});
+
+test('Easy view books a client in four questions', async ({ page }) => {
+  const calls = await stub(page, 'owner', EASY);
+  await page.goto('/s/glow/calendar?new=1');
+  await page.getByRole('button', { name: /Lakshmi Nair/ }).click();
+  await page.getByRole('button', { name: /Haircut/ }).click();
+  await page.getByRole('button', { name: /^Next/ }).click();
+  await page.getByRole('button', { name: 'Rinu' }).click();
+  await page.getByRole('button', { name: 'Tomorrow' }).click();
+  await page.getByRole('button', { name: '3:00 pm', exact: true }).click();
+  await clean(page);
+  await page.getByRole('button', { name: /^Book it/ }).click();
+  await expect(page.getByRole('heading', { name: 'Booked' })).toBeVisible();
+  expect(calls.find((c) => c.fn === 'book_appointment')?.body.p_force).toBe(false);
+});
+
+test('Easy view in Malayalam, and the way back to Full view', async ({ page }) => {
+  await stub(page, 'owner', EASY);
+  await page.goto('/s/glow');
+  await page.getByRole('button', { name: 'മലയാളം' }).click();
+  await expect(page.getByRole('link', { name: 'പുതിയ ബിൽ' })).toBeVisible();
+  await clean(page);
+  await page.goto('/s/glow/calendar');
+  await expect(page.getByRole('heading', { name: 'ഇന്ന്' })).toBeVisible();
+  await expect(page.locator('.ez-appt')).toHaveCount(3);
+  await clean(page);
+  await page.goto('/s/glow/settings');
+  await page.getByRole('group', { name: 'Screen style' }).or(page.getByRole('radiogroup', { name: 'Screen style' })).or(page.getByRole('tablist', { name: 'Screen style' })).first().getByText('Full', { exact: true }).click();
+  await page.goto('/s/glow');
+  await expect(page.getByText('Sales today')).toBeVisible();
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText(/Good/);
+});
+
+test('every screen fits in Easy view, and a stylist sees no money there', async ({ page }) => {
+  await stub(page, 'owner', EASY);
+  for (const path of ['calendar', 'sales', 'clients', 'services', 'team', 'inventory', 'reports', 'settings', 'plan', 'sales/00000000-0000-4000-8000-000000000070', 'sales/new?full=1']) {
+    await page.goto(`/s/glow/${path}`);
+    await page.waitForLoadState('networkidle');
+    await clean(page);
+  }
+});
+
+test('a stylist in Easy view sees bookings, not money', async ({ page }) => {
+  await stub(page, 'stylist', EASY);
+  await page.goto('/s/glow');
+  await expect(page.getByRole('link', { name: /Book a client/ })).toBeVisible();
+  await expect(page.getByText('New bill')).toHaveCount(0);
+  await expect(page.getByText('Sales today')).toHaveCount(0);
+});

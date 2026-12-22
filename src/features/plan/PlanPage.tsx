@@ -79,14 +79,15 @@ export function PlanPage() {
         : prices.isPending ? <Loading rows={3} />
         : prices.error ? <Notice tone="bad">{errorMessage(prices.error)}</Notice> : (
           <section className="stack lg">
-            <div style={{ justifySelf: 'start' }}><Segmented label="Pay" value={period} onChange={setPeriod} options={[{ value: 'month', label: 'Monthly' }, { value: 'year', label: 'Yearly, 2 months free' }]} /></div>
+            <div style={{ justifySelf: 'start' }}><Segmented label="Pay" value={period} onChange={setPeriod} options={[{ value: 'month', label: 'Monthly' }, { value: 'year', label: 'Yearly' }]} /></div>
             <div className="plan-grid">
               {PLANS.map((p) => { const price = prices.data[`${p.code} ${period}`]; return (
                 <div key={p.code} className="card plan-card">
                   <h2 className="plan-line">{p.name}{mine === p.code && <span className="badge ok">Your plan</span>}</h2>
                   <p className="muted">{p.forWho}</p>
                   <p className="plan-price"><b className="num">{formatINR(price)}</b> <span className="muted">for one {period}</span></p>
-                  {period === 'year' && <p className="muted">Saves {formatINR(prices.data[`${p.code} month`] * 12 - price)} compared with paying monthly.</p>}
+                  {period === 'year' ? <p className="plan-year"><span className="badge ok">2 months free</span> <span className="muted">You save {formatINR(prices.data[`${p.code} month`] * 12 - price)}</span></p>
+                    : <p className="muted">Yearly is {formatINR(prices.data[`${p.code} year`])}, with 2 months free.</p>}
                   <ul className="plan-points">{p.points.map((x) => <li key={x}><Check size={17} aria-hidden /> {x}</li>)}</ul>
                   <button className={`btn block xl${p.code === (mine ?? 'growth') ? ' primary' : ''}`} disabled={pay.isPending || pay.isSuccess} onClick={() => { if (back) setParams({}, { replace: true }); pay.mutate(p.code); }}>
                     {pay.isPending && pay.variables === p.code ? <span className="spinner" /> : `Pay ${formatINR(price)}`}</button>

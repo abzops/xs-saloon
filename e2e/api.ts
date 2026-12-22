@@ -27,6 +27,7 @@ export type Calls = { fn: string; body: Record<string, unknown> }[];
 /** Serves every API call the app makes and records what it tried to write. */
 export async function stub(page: Page, role?: 'owner' | 'stylist', over: Record<string, unknown> = {}, sub: Record<string, unknown> = {}): Promise<Calls> {
   const calls: Calls = [];
+  if (!over.easy) await page.addInitScript(() => { if (!localStorage.getItem('xs-view')) localStorage.setItem('xs-view', 'full'); });
   const uid = id(99);
   if (role) {
     const b = (o: object) => Buffer.from(JSON.stringify(o)).toString('base64url');

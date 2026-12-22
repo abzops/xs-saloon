@@ -1,7 +1,7 @@
 import {
-  BarChart3, CalendarDays, Home, LogOut, Menu, Package, Receipt, Scissors, Settings, Users, UsersRound,
+  ALargeSmall, BarChart3, CalendarDays, Home, LogOut, Menu, Package, Receipt, Scissors, Settings, Users, UsersRound,
 } from 'lucide-react';
-import { useLayoutEffect, useRef, useState, type ComponentType } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState, type ComponentType } from 'react';
 import { Link, NavLink, Outlet, useLocation } from 'react-router';
 import { AppearanceButton, AppearanceControl } from '../components/Appearance';
 import { Logo, Notice, Sheet } from '../components/ui';
@@ -9,6 +9,8 @@ import { setTransition } from '../lib/motion';
 import { days, planAccess, planName } from '../lib/plan';
 import { supabase } from '../lib/supabase';
 import { ROLE_LABEL } from '../lib/types';
+import { useView } from '../lib/view';
+import { useWords } from '../features/easy/words';
 import { useSalon } from './salon';
 
 type NavItem = { to: string; label: string; icon: ComponentType<{ size?: number; strokeWidth?: number }>; perm?: string };
@@ -32,6 +34,13 @@ const markOnDark = `${import.meta.env.BASE_URL}brand/badge-white.svg`;
 export function Shell() {
   const { salon, role, can, canWrite, subscription } = useSalon();
   const [more, setMore] = useState(false);
+  const [view, setView] = useView();
+  const w = useWords();
+  const easy = view === 'easy';
+  const say = (label: string) => (easy ? ({ Home: w.home, Calendar: w.bookings, Sales: w.bills, Clients: w.clients } as Record<string, string>)[label] ?? label : label);
+  const swap = () => { setView(easy ? 'full' : 'easy'); setMore(false); };
+  // Only the signed-in app changes size, never the public pages.
+  useEffect(() => { document.documentElement.dataset.view = view; return () => { delete document.documentElement.dataset.view; }; }, [view]);
   const location = useLocation();
   const items = NAV.filter((n) => !n.perm || can(n.perm));
   const primary = items.slice(0, 4);
@@ -64,7 +73,7 @@ export function Shell() {
     place();
     window.addEventListener('resize', place);
     return () => window.removeEventListener('resize', place);
-  }, [location.pathname, more]);
+  }, [location.pathname, more, view, w]);
 
   return (
     <div className="shell">
@@ -78,11 +87,12 @@ export function Shell() {
           {plan.state === 'trial' && <span>Trial ends in {days(plan.daysLeft)}</span>}
         </div>
         {items.map((n) => (
-          <NavLink key={n.label} to={link(n)} end={!n.to} onClick={tab} title={n.label}>
-            <n.icon size={20} strokeWidth={1.9} /> <span className="nav-label">{n.label}</span>
+          <NavLink key={n.label} to={link(n)} end={!n.to} onClick={tab} title={say(n.label)}>
+            <n.icon size={20} strokeWidth={1.9} /> <span className="nav-label">{say(n.label)}</span>
           </NavLink>
         ))}
         <div className="grow" />
+        <button className="signout" onClick={swap} title={easy ? w.fullView : w.easyView}><ALargeSmall size={20} strokeWidth={1.9} /> <span className="nav-label">{easy ? w.fullView : w.easyView}</span></button>
         <AppearanceButton className="signout" />
         <button className="signout" onClick={() => supabase.auth.signOut()} title="Sign out">
           <LogOut size={20} strokeWidth={1.9} /> <span className="nav-label">Sign out</span>
@@ -111,11 +121,11 @@ export function Shell() {
         <span className="tab-indicator" ref={indicator} aria-hidden />
         {primary.map((n) => (
           <NavLink key={n.label} to={link(n)} end={!n.to} onClick={tab}>
-            <n.icon size={23} strokeWidth={1.8} /> <span>{n.label}</span>
+            <n.icon size={23} strokeWidth={1.8} /> <span>{say(n.label)}</span>
           </NavLink>
         ))}
         <button onClick={() => setMore(true)} className={onOverflowRoute || more ? 'active' : ''} aria-haspopup="dialog">
-          <Menu size={23} strokeWidth={1.8} /> <span>More</span>
+          <Menu size={23} strokeWidth={1.8} /> <span>{easy ? w.more : 'More'}</span>
         </button>
       </nav>
 
@@ -133,6 +143,11 @@ export function Shell() {
                 </NavLink>
               </li>
             ))}
+            <li>
+              <button className="item" onClick={swap}>
+                <ALargeSmall size={20} /> <span className="main-col"><span className="title">{easy ? w.fullView : w.easyView}</span></span>
+              </button>
+            </li>
             <li>
               <button className="item" onClick={() => supabase.auth.signOut()}>
                 <LogOut size={20} /> <span className="main-col"><span className="title">Sign out</span></span>

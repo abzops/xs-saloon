@@ -9,6 +9,9 @@ import { addDays, dateOf, dayOfWeek, formatDay, formatTime, minutesOfDay, time12
 import { errorMessage } from '../../lib/errors';
 import { formatINR } from '../../lib/money';
 import { rpc, supabase } from '../../lib/supabase';
+import { useView } from '../../lib/view';
+import { EasyBook } from '../easy/EasyBook';
+import { EasyDay } from '../easy/EasyDay';
 import { SOURCE_LABEL, type Appointment, type Staff, type TimeOff } from '../../lib/types';
 
 const HH = 72; // px per hour
@@ -17,6 +20,7 @@ const hhmm = (m: number) => `${String(Math.floor(m / 60)).padStart(2, '0')}:${St
 const CLOSED = ['cancelled', 'no_show'];
 
 export function CalendarPage() {
+  const [view] = useView();
   const { salon, can } = useSalon();
   const { activeTeam, loading: catLoading } = useCatalog();
   const tz = salon.timezone;
@@ -77,8 +81,14 @@ export function CalendarPage() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [date, !!appts.data]);
 
+  const easy = view === 'easy';
+  if (easy && form && !form.id) return <EasyBook startDate={date} onClose={() => { setForm(null); set('new', null); }} />;
+
   return (
     <div className="stack lg">
+      {easy ? (appts.error ? <Notice tone="bad">{errorMessage(appts.error)}</Notice> : appts.isPending ? <Loading rows={6} /> : <>
+        {closedDay && <Notice tone="info">Salon closed{closedDay.reason ? `: ${closedDay.reason}` : ''}.</Notice>}
+        <EasyDay date={date} list={list} onDate={(d) => set('d', d)} onOpen={(id) => set('a', id)} onNew={() => setForm({ date })} onLeave={() => setLeaving(true)} /></>) : <>
       <div className="page-head">
         <h1>Calendar</h1>
         {can('calendar.manage') && (
@@ -146,6 +156,8 @@ export function CalendarPage() {
           </div>
         </div>
       )}
+
+      </>}
 
       {leaving && <LeaveSheet date={date} onClose={() => setLeaving(false)} />}
       {form && <AppointmentSheet init={form} onClose={() => setForm(null)} onSaved={(d) => { setForm(null); if (d !== date) set('d', d); }} />}

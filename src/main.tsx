@@ -3,13 +3,14 @@ import '@fontsource/manrope/latin-600.css';
 import './styles/app.css';
 import './styles/elevation.css';
 import './styles/salon.css';
+import './styles/easy.css';
 import './lib/theme';
 
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { lazy, StrictMode, Suspense, type ReactNode } from 'react';
 import { createRoot } from 'react-dom/client';
 import {
-  createBrowserRouter, createRoutesFromElements, Link, Navigate, Outlet, Route, RouterProvider, useParams, useRouteError,
+  createBrowserRouter, createRoutesFromElements, Link, Navigate, Outlet, Route, RouterProvider, useParams, useRouteError, useSearchParams,
 } from 'react-router';
 import { AuthProvider, useAuth } from './app/auth';
 import { SalonProvider, useMySalons, useSalon, useSalonBySlug } from './app/salon';
@@ -17,9 +18,12 @@ import { Shell } from './app/Shell';
 import { Empty, Loading, Notice, ToastProvider } from './components/ui';
 import { LoginPage, SetNewPassword, SetupSalon } from './features/auth/AuthPages';
 import { Dashboard } from './features/dashboard/Dashboard';
+import { EasyBill } from './features/easy/EasyBill';
+import { EasyHome } from './features/easy/EasyHome';
 import { CalendarPage } from './features/calendar/CalendarPage';
 import { LandingPage } from './features/landing/LandingPage';
 import { errorMessage } from './lib/errors';
+import { useView } from './lib/view';
 import { linkError } from './lib/supabase';
 
 const SalesPage = lazy(() => import('./features/sales/SalesPage').then((m) => ({ default: m.SalesPage })));
@@ -121,6 +125,14 @@ function SalonLayout() {
   return <SalonProvider key={ctx.data.salon.id} value={ctx.data}><Shell /></SalonProvider>;
 }
 
+/** Easy view or Full view, as chosen on this device. `?full=1` opens the detailed bill once. */
+function HomeScreen() { return useView()[0] === 'easy' ? <EasyHome /> : <Dashboard />; }
+function BillScreen() {
+  const [view] = useView();
+  const [params] = useSearchParams();
+  return view === 'easy' && !params.get('full') ? <EasyBill /> : <NewBillPage />;
+}
+
 function Allow({ perm, children }: { perm?: string; children: ReactNode }) {
   const { can } = useSalon();
   if (perm && !can(perm)) return <Empty title="No access">Ask the salon owner for access.</Empty>;
@@ -137,10 +149,10 @@ const router = createBrowserRouter(
       <Route element={<RequireAuth />}>
         <Route path="/setup" element={<SetupSalon />} />
         <Route path="/s/:slug" element={<SalonLayout />}>
-          <Route index element={<Dashboard />} />
+          <Route index element={<HomeScreen />} />
           <Route path="calendar" element={<CalendarPage />} />
           <Route path="sales" element={<Allow perm="billing.create"><SalesPage /></Allow>} />
-          <Route path="sales/new" element={<Allow perm="billing.create"><NewBillPage /></Allow>} />
+          <Route path="sales/new" element={<Allow perm="billing.create"><BillScreen /></Allow>} />
           <Route path="sales/:invoiceId" element={<Allow><InvoicePage /></Allow>} />
           <Route path="clients" element={<Allow><ClientsPage /></Allow>} />
           <Route path="clients/:clientId" element={<Allow><ClientDetail /></Allow>} />

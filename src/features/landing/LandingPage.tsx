@@ -380,6 +380,7 @@ const GROUPS: [string, string[]][] = [
 const FAQ = [
   ['How much does it cost?', `${PLANS.map((p) => `${p.name} is ${formatINR(p.month)}`).join(', ')} a month for one salon. Pay for a year and two months are free. The first 14 days are free with every feature and no card needed, and if you don’t continue, nothing is charged.`],
   ['I’m not registered for GST. Can I still use it?', 'Yes. GST is off unless you turn it on in Settings, so your bills show just the total. If you register later, switch it on and add your GSTIN.'],
+  ['I’m not good with computers. Can I use it?', 'Yes. XS Salon opens in Easy view: big letters, one question at a time, in English or Malayalam. A bill is three questions: who, what, and how they paid.'],
   ['Do I need to install anything?', 'No. It runs in the browser on any phone, tablet or laptop. On a phone, choose Add to Home Screen and it opens full-screen like an app.'],
   ['How do clients book online?', 'On Growth and Pro, you get a link like salon.xelorsoft.com/book/your-salon. Put it in your Instagram bio, Google profile and WhatsApp status. Bookings appear in your calendar straight away.'],
   ['Can my stylists have their own login?', 'Yes: 2 staff logins on Starter, 5 on Growth and no limit on Pro. Stylists without a login still get their own calendar column. Add their email in Team and they sign up with it. Their role decides what they can see and do, so a stylist sees the calendar but not your reports.'],
@@ -581,7 +582,7 @@ export function LandingPage() {
                 <h3>{p.name}</h3>
                 <p className="muted">{p.forWho}</p>
                 <p className="plan-price"><b className="num">{formatINR(p.month)}</b> <span className="muted">a month</span></p>
-                <p className="muted">or {formatINR(p.year)} a year</p>
+                <p className="plan-year"><b>{formatINR(p.year)} a year</b> <span className="badge ok">2 months free</span></p>
                 <ul className="plan-points">{p.points.map((x) => <li key={x}><Check size={17} aria-hidden /> {x}</li>)}</ul>
                 <Link className={`btn block lg${p.code === 'growth' ? ' primary' : ''}`} to="/login?mode=signup">Start free trial</Link>
               </div>))}

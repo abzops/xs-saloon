@@ -18,6 +18,10 @@ npm run dev
 
 `npm run typecheck`, `npm run lint` and `npm run build` must pass before merging.
 
+## Easy view
+
+The signed-in app opens in Easy view: large letters, one question at a time, English or Malayalam (`src/features/easy`, words in `words.ts`). Full view is one tap away. The choice is kept per device.
+
 ## Tests
 
 - `npm test`: bill, GST, UPI and date arithmetic.

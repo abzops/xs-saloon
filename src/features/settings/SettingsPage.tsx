@@ -5,9 +5,11 @@ import { Link } from 'react-router';
 import { Locked } from '../../components/Locked';
 import { useMySalons, useSalon } from '../../app/salon';
 import { AppearanceControl } from '../../components/Appearance';
-import { Field, Notice, Sheet, useToast } from '../../components/ui';
+import { Field, Notice, Sheet, useToast, Segmented } from '../../components/ui';
 import { errorMessage } from '../../lib/errors';
 import { rpc, supabase } from '../../lib/supabase';
+import { useView } from '../../lib/view';
+import { LangSwitch } from '../easy/parts';
 import { ROLE_LABEL } from '../../lib/types';
 
 export function SettingsPage() {
@@ -21,6 +23,7 @@ export function SettingsPage() {
     booking_enabled: salon.booking_enabled, booking_note: salon.booking_note ?? '', gst_enabled: salon.gst_enabled, gstin: salon.gstin ?? '',
     gst_pct: String(salon.gst_rate_bp / 100), prices_include_tax: salon.prices_include_tax, invoice_prefix: salon.invoice_prefix, upi_id: salon.upi_id ?? '',
   });
+  const [view, setView] = useView();
   const mine = useMySalons();
   const [demo, setDemo] = useState(false);
   const set = (k: keyof typeof f) => (e: { target: { value: string } }) => setF({ ...f, [k]: e.target.value });
@@ -48,6 +51,12 @@ export function SettingsPage() {
     <div className="stack xl">
       <div className="page-head"><h1>Settings</h1></div>
 
+      <section className="card stack">
+        <h2>Screen style</h2>
+        <p className="muted">Easy shows big letters and one question at a time. Full shows everything together. Each phone or computer keeps its own choice.</p>
+        <div className="row"><Segmented label="Screen style" value={view} onChange={setView} options={[{ value: 'easy', label: 'Easy' }, { value: 'full', label: 'Full' }]} />
+          {view === 'easy' && <LangSwitch />}</div>
+      </section>
       <div className="card appearance-row"><h2>Appearance</h2><AppearanceControl /></div>
 
       {owner && <section className="card row" style={{ justifyContent: 'space-between' }}>

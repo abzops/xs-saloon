@@ -13,12 +13,29 @@ import { Field, Notice, Segmented, Sheet, initials } from './ui';
 
 export type ClientLite = Pick<Client, 'id' | 'full_name' | 'phone' | 'visit_count'> & Partial<Pick<Client, 'tags' | 'notes'>>;
 
+/** Clients whose name or phone matches. */
+export function useClientSearch(q: string) {
+  const { salon } = useSalon();
+  const [state, setState] = useState<{ q: string; results: ClientLite[] }>({ q: '', results: [] });
+  useEffect(() => {
+    if (!q) return;
+    let live = true;
+    const s = q.replace(/[%,()]/g, '');
+    const digits = s.replace(/\D/g, '');
+    let query = supabase.from('clients').select('id, full_name, phone, visit_count, tags, notes').eq('salon_id', salon.id).neq('status', 'archived').limit(8);
+    query = digits.length >= 3 ? query.ilike('phone', `%${digits}%`) : query.ilike('full_name', `%${s}%`);
+    query.then(({ data }) => { if (live) setState({ q, results: (data ?? []) as ClientLite[] }); });
+    return () => { live = false; };
+  }, [q, salon.id]);
+  return { results: q ? state.results : [], done: state.q === q };
+}
+
 /** Find a client by name or phone, or add a new one inline. */
 export function ClientPicker({ value, onChange }: { value: ClientLite | null; onChange: (c: ClientLite | null) => void }) {
   const { salon, can } = useSalon();
   const [term, setTerm] = useState('');
   const q = useDeferredValue(term.trim());
-  const [results, setResults] = useState<ClientLite[]>([]);
+  const { results } = useClientSearch(q);
   const [open, setOpen] = useState(false);
   const [adding, setAdding] = useState(false);
   const [name, setName] = useState('');
@@ -32,17 +49,6 @@ export function ClientPicker({ value, onChange }: { value: ClientLite | null; on
     },
     onSuccess: (c) => { onChange(c); setAdding(false); setName(''); setPhone(''); setTerm(''); },
   });
-
-  useEffect(() => {
-    if (!q) { setResults([]); return; }
-    let live = true;
-    const s = q.replace(/[%,()]/g, '');
-    const digits = s.replace(/\D/g, '');
-    let query = supabase.from('clients').select('id, full_name, phone, visit_count, tags, notes').eq('salon_id', salon.id).neq('status', 'archived').limit(8);
-    query = digits.length >= 3 ? query.ilike('phone', `%${digits}%`) : query.ilike('full_name', `%${s}%`);
-    query.then(({ data }) => { if (live) setResults((data ?? []) as ClientLite[]); });
-    return () => { live = false; };
-  }, [q, salon.id]);
 
   if (value) {
     return (

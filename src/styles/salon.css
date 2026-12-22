@@ -168,3 +168,5 @@ select.input.sm { padding-right: 34px; background-position: right 12px center; }
 .plan-points svg { flex: none; margin-top: 3px; }
 .plan-price b { font-size: 2rem; letter-spacing: -0.03em; }
 .plan-line { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; }
+
+.plan-year { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
