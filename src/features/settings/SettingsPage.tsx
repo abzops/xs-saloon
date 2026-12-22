@@ -2,6 +2,7 @@ import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { Copy, ExternalLink, LogOut, MessageCircle } from 'lucide-react';
 import { useState } from 'react';
 import { Link } from 'react-router';
+import { Locked } from '../../components/Locked';
 import { useMySalons, useSalon } from '../../app/salon';
 import { AppearanceControl } from '../../components/Appearance';
 import { Field, Notice, Sheet, useToast } from '../../components/ui';
@@ -10,7 +11,7 @@ import { rpc, supabase } from '../../lib/supabase';
 import { ROLE_LABEL } from '../../lib/types';
 
 export function SettingsPage() {
-  const { salon, can, role } = useSalon();
+  const { salon, can, role, has } = useSalon();
   const qc = useQueryClient();
   const toast = useToast();
   const owner = can('settings.manage');
@@ -49,6 +50,12 @@ export function SettingsPage() {
 
       <div className="card appearance-row"><h2>Appearance</h2><AppearanceControl /></div>
 
+      {owner && <section className="card row" style={{ justifyContent: 'space-between' }}>
+        <div><h2>Plan</h2><p className="muted">See your plan, pay and find past payments.</p></div>
+        <Link className="btn" to={`/s/${salon.slug}/plan`}>Open plan</Link>
+      </section>}
+
+      {!has('online_booking') ? <Locked title="Online booking">Give clients a link to choose a service, a stylist and a free time. Bookings land in your calendar.</Locked> :
       <section className="card stack lg">
         <h2>Online booking</h2>
         <p className="muted">Share this link on your Instagram bio, Google profile and WhatsApp. Clients choose services, a stylist and a free slot; the booking lands in your calendar instantly.</p>
@@ -62,7 +69,7 @@ export function SettingsPage() {
             <span className="grow">Accept online bookings</span></label>
           <Field label="Note shown to clients (optional)"><input className="input" value={f.booking_note} onChange={set('booking_note')} placeholder="e.g. Please arrive 5 minutes early" /></Field>
         </>}
-      </section>
+      </section>}
 
       {owner ? (
         <>

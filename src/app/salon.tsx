@@ -2,6 +2,7 @@ import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { createContext, useContext, type ReactNode } from 'react';
 import { supabase } from '../lib/supabase';
 import type { Category, Role, Salon, Service, Staff, Subscription } from '../lib/types';
+import { planAccess, PLANS, type Feature } from '../lib/plan';
 import { useAuth } from './auth';
 
 export type SalonContextValue = {
@@ -12,6 +13,8 @@ export type SalonContextValue = {
   canWrite: boolean;
   /** UI hint only — the database enforces every permission. */
   can: (permission: string) => boolean;
+  /** Is this feature on the salon's plan? The database checks it too. */
+  has: (feature: Feature) => boolean;
 };
 
 const SalonContext = createContext<SalonContextValue | null>(null);
@@ -61,9 +64,10 @@ export function useSalonBySlug(slug: string | undefined) {
       if (perms.error) throw perms.error;
       const set = new Set(perms.data.map((p) => p.permission as string));
       const subscription = (sub.data ?? null) as Subscription | null;
-      // Billing for XS Salon is not live yet: an active salon can always work.
-      const canWrite = salon.status === 'active';
-      return { salon: salon as Salon, role: me.role, me, subscription, canWrite, can: (p) => set.has(p) };
+      const access = planAccess(subscription);
+      const canWrite = salon.status === 'active' && access.state !== 'ended';
+      const features = PLANS.find((p) => p.code === access.plan)?.features ?? [];
+      return { salon: salon as Salon, role: me.role, me, subscription, canWrite, can: (p) => set.has(p), has: (f) => features.includes(f) };
     },
   });
 }

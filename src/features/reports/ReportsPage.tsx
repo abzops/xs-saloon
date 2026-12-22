@@ -2,6 +2,7 @@ import { useMutation, useQuery } from '@tanstack/react-query';
 import { Download, Plus, X } from 'lucide-react';
 import { useState } from 'react';
 import { useRefresh, useSalon } from '../../app/salon';
+import { Locked } from '../../components/Locked';
 import { ReasonSheet } from '../../components/salon';
 import { Field, Loading, Notice, Sheet, useToast } from '../../components/ui';
 import { csvCell } from '../../lib/bill';
@@ -27,7 +28,8 @@ const METHOD_COLOR: Record<Method, string> = { upi: 'var(--viz-1)', cash: 'var(-
 const short = (p: number) => { const r = p / 100; return r >= 1e5 ? `₹${(r / 1e5).toFixed(1)}L` : r >= 1e3 ? `₹${Math.round(r / 1e3)}k` : `₹${Math.round(r)}`; };
 
 export function ReportsPage() {
-  const { salon, can } = useSalon();
+  const { salon, can, has } = useSalon();
+  const full = has('reports_full');
   const today = todayInSalon(salon.timezone);
   const monthStart = `${today.slice(0, 8)}01`;
   const lastMonthEnd = addDays(monthStart, -1);
@@ -64,7 +66,7 @@ export function ReportsPage() {
   function csv() {
     if (!r) return;
     const rows = [['Date', 'Bills', 'Net sales (INR)'], ...r.by_day.map((x) => [x.d, x.n, (x.v / 100).toFixed(2)]), [],
-      ['Team member', 'Revenue', 'Services', 'Products', 'Commission'],
+      ...(full ? [['Team member', 'Revenue', 'Services', 'Products', 'Commission']] : []),
       ...r.by_staff.map((s) => [s.name, (s.revenue / 100).toFixed(2), ((s.services ?? 0) / 100).toFixed(2), ((s.products ?? 0) / 100).toFixed(2), ((s.commission ?? 0) / 100).toFixed(2)]),
       ...(gst.data?.length ? [[], ['GST rate', 'Taxable value', 'CGST', 'SGST', 'Total GST'],
         ...gst.data.map((g) => [`${g.rate / 100}%`, (g.taxable / 100).toFixed(2), (g.tax / 200).toFixed(2), (g.tax / 200).toFixed(2), (g.tax / 100).toFixed(2)])] : [])];
@@ -95,8 +97,8 @@ export function ReportsPage() {
           <div className="tiles analytics-kpis">
             <div className="tile"><span className="label">Net sales</span><span className="value num">{formatINR(r.totals.net)}</span><span className="sub">{r.totals.bills} bills · avg {formatINR(r.totals.avg_bill)}</span></div>
             <div className="tile"><span className="label">Services · Products</span><span className="value num">{short(r.service_revenue)} · {short(r.product_revenue)}</span><span className="sub">Discounts {formatINR(r.totals.discount)}</span></div>
-            <div className="tile"><span className="label">Expenses</span><span className="value num">{formatINR(r.expenses)}</span><span className="sub">Commission {formatINR(commission)}</span></div>
-            <div className="tile"><span className="label">Estimated profit</span><span className="value num">{profit < 0 ? <span className="neg">{formatINR(profit)}</span> : formatINR(profit)}</span><span className="sub">after GST, expenses, commission</span></div>
+            <div className="tile"><span className="label">Expenses</span><span className="value num">{formatINR(r.expenses)}</span><span className="sub">{full ? `Commission ${formatINR(commission)}` : 'recorded in this period'}</span></div>
+            <div className="tile"><span className="label">Estimated profit</span><span className="value num">{profit < 0 ? <span className="neg">{formatINR(profit)}</span> : formatINR(profit)}</span><span className="sub">after GST{full ? ', expenses, commission' : ' and expenses'}</span></div>
           </div>
 
           <div className="viz-cards">
@@ -105,21 +107,22 @@ export function ReportsPage() {
               {r.by_day.length ? <ColumnChart label="Sales by day" categories={r.by_day.map((x) => formatDay(x.d, { day: 'numeric', month: 'short' }))}
                 series={[{ key: 'sales', label: 'Sales', color: 'var(--viz-1)', values: r.by_day.map((x) => x.v) }]} format={formatINR} tick={short} /> : <p className="muted">No sales in this period.</p>}
             </ChartCard>
-            <ChartCard title="Team performance" headline="Revenue credited to each team member"
+            {full && <ChartCard title="Team performance" headline="Revenue credited to each team member"
               table={{ head: ['Team member', 'Bills', 'Revenue', 'Commission'], rows: r.by_staff.map((s) => [s.name, s.bills, formatINR(s.revenue), formatINR(s.commission ?? 0)]) }}>
               <BarList format={formatINR} rows={r.by_staff.map((s) => ({ label: s.name, value: s.revenue, note: `${formatINR(s.commission ?? 0)} commission` }))} />
-            </ChartCard>
+            </ChartCard>}
             <ChartCard title="Payment methods" headline={`${formatINR(r.by_method.reduce((a, m) => a + m.amount, 0))} collected`}>
               <ShareBar label="Payment methods" format={formatINR} parts={r.by_method.map((m) => ({ label: METHOD_LABEL[m.method], value: m.amount, color: METHOD_COLOR[m.method] }))} />
             </ChartCard>
-            <ChartCard title="Top services" table={{ head: ['Service', 'Count', 'Revenue'], rows: r.top_services.map((s) => [s.name, Number(s.qty), formatINR(s.revenue)]) }}>
+            {full && <><ChartCard title="Top services" table={{ head: ['Service', 'Count', 'Revenue'], rows: r.top_services.map((s) => [s.name, Number(s.qty), formatINR(s.revenue)]) }}>
               <BarList format={formatINR} rows={r.top_services.map((s) => ({ label: s.name, value: s.revenue, note: `×${Number(s.qty)}` }))} empty="No services sold in this period." />
             </ChartCard>
             <ChartCard title="Top products" table={{ head: ['Product', 'Count', 'Revenue'], rows: r.top_products.map((s) => [s.name, Number(s.qty), formatINR(s.revenue)]) }}>
               <BarList color="var(--viz-3)" format={formatINR} rows={r.top_products.map((s) => ({ label: s.name, value: s.revenue, note: `×${Number(s.qty)}` }))} empty="No products sold in this period." />
-            </ChartCard>
+            </ChartCard></>}
           </div>
 
+          {!full && <Locked title="See who and what earns most">Commission and results for each stylist, plus your top services and products.</Locked>}
           {!!gst.data?.length && (
             <section className="stack">
               <h2>GST collected</h2>

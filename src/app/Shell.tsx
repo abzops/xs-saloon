@@ -2,11 +2,11 @@ import {
   BarChart3, CalendarDays, Home, LogOut, Menu, Package, Receipt, Scissors, Settings, Users, UsersRound,
 } from 'lucide-react';
 import { useLayoutEffect, useRef, useState, type ComponentType } from 'react';
-import { NavLink, Outlet, useLocation } from 'react-router';
+import { Link, NavLink, Outlet, useLocation } from 'react-router';
 import { AppearanceButton, AppearanceControl } from '../components/Appearance';
 import { Logo, Notice, Sheet } from '../components/ui';
-import { daysBetween, todayInSalon } from '../lib/dates';
 import { setTransition } from '../lib/motion';
+import { days, planAccess, planName } from '../lib/plan';
 import { supabase } from '../lib/supabase';
 import { ROLE_LABEL } from '../lib/types';
 import { useSalon } from './salon';
@@ -39,9 +39,13 @@ export function Shell() {
   const base = `/s/${salon.slug}`;
   const link = (n: NavItem) => (n.to ? `${base}/${n.to}` : base);
   const onOverflowRoute = overflow.some((n) => location.pathname.startsWith(link(n)));
-  const trialDays = subscription?.status === 'trialing'
-    ? Math.max(0, daysBetween(todayInSalon(salon.timezone), subscription.trial_ends_at.slice(0, 10)))
-    : null;
+  const plan = planAccess(subscription);
+  const onPlan = location.pathname === `${base}/plan`;
+  const planLine = salon.status !== 'active' ? 'This salon is suspended. You can view and export, but changes are paused. Write to support@xelorsoft.com.'
+    : plan.state === 'ended' ? `Your ${plan.hadPlan ? 'plan' : 'free trial'} has ended. You can view and export everything, but changes and online booking are paused.`
+    : plan.state === 'grace' ? `Your plan has ended. Changes pause in ${days(plan.daysLeft)}.`
+    : plan.state === 'trial' && plan.daysLeft <= 4 ? `Your free trial ends in ${days(plan.daysLeft)}.`
+    : plan.state === 'paid' && plan.daysLeft <= 5 && role === 'owner' ? `Your plan ends in ${days(plan.daysLeft)}.` : null;
   const tab = () => setTransition('tab');
 
   // Liquid Glass tab bar: an indicator glides to the active tab.
@@ -70,8 +74,8 @@ export function Shell() {
         <img className="rail-mark" src={markOnDark} alt="Xelorsoft" width={36} height={36} />
         <div className="gym-block">
           <strong>{salon.name}</strong>
-          <span>XS Salon · {ROLE_LABEL[role]}</span>
-          {trialDays !== null && <span>Trial ends in {trialDays} day{trialDays === 1 ? '' : 's'}</span>}
+          <span>XS Salon{plan.state === 'paid' || plan.state === 'grace' ? ` ${planName(plan.plan)}` : ''} · {ROLE_LABEL[role]}</span>
+          {plan.state === 'trial' && <span>Trial ends in {days(plan.daysLeft)}</span>}
         </div>
         {items.map((n) => (
           <NavLink key={n.label} to={link(n)} end={!n.to} onClick={tab} title={n.label}>
@@ -92,9 +96,10 @@ export function Shell() {
           <span className="gym">{salon.name}</span>
         </header>
         <main className="main">
-          {!canWrite && (
+          {planLine && !onPlan && (
             <div style={{ marginBottom: 20 }}>
-              <Notice tone="warn">This salon is suspended. You can view and export, but changes are paused.</Notice>
+              <Notice tone={canWrite ? 'info' : 'warn'}><span className="plan-line"><span>{planLine}{role !== 'owner' && plan.state !== 'trial' && salon.status === 'active' ? ' Ask the owner to choose a plan.' : ''}</span>
+                {role === 'owner' && salon.status === 'active' && <Link className="btn small" to={`${base}/plan`}>See plans</Link>}</span></Notice>
             </div>
           )}
           <Outlet />

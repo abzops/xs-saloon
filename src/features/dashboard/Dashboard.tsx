@@ -23,7 +23,7 @@ function greeting(timeZone: string) {
 }
 
 export function Dashboard() {
-  const { salon, can } = useSalon();
+  const { salon, can, has } = useSalon();
   const { staffName } = useCatalog();
   const toast = useToast();
   const base = `/s/${salon.slug}`;
@@ -73,9 +73,9 @@ export function Dashboard() {
         {can('billing.create') && <Link className="q primary" to={`${base}/sales/new`}><span className="q-ico"><Plus size={22} /></span><span>New bill</span></Link>}
         {can('calendar.manage') && <Link className="q" to={`${base}/calendar?new=1`}><span className="q-ico"><CalendarPlus size={21} /></span><span>Book</span></Link>}
         <Link className="q" to={`${base}/clients`}><span className="q-ico"><Search size={21} /></span><span>Find client</span></Link>
-        <button type="button" className="q" onClick={copy} style={{ border: 0, background: 'none', cursor: 'pointer', fontFamily: 'inherit' }}>
+        {has('online_booking') && <button type="button" className="q" onClick={copy} style={{ border: 0, background: 'none', cursor: 'pointer', fontFamily: 'inherit' }}>
           <span className="q-ico"><Link2 size={21} /></span><span>Share link</span>
-        </button>
+        </button>}
       </nav>
 
       {money && <PushLink className="hero-card" to={can('billing.create') ? `${base}/sales` : `${base}/calendar`}>
@@ -109,11 +109,11 @@ export function Dashboard() {
           <span className={`st-value num ${(s.dues_paise ?? 0) > 0 ? 'due' : ''}`}>{formatINR(s.dues_paise)}</span>
           <span className="st-sub">balance to collect</span>
         </PushLink>}
-        <PushLink className="stat" to={`${base}/inventory?low=1`}>
+        {has('inventory') && <PushLink className="stat" to={`${base}/inventory?low=1`}>
           <span className="st-label"><Package size={16} className={s.low_stock > 0 ? 'tone-warn' : undefined} />Low stock</span>
           <span className="st-value num">{s.low_stock}</span>
           <span className="st-sub">products to reorder</span>
-        </PushLink>
+        </PushLink>}
       </section>
 
       <section className="month">

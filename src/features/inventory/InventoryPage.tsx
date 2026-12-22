@@ -2,6 +2,7 @@ import { useMutation, useQuery } from '@tanstack/react-query';
 import { Plus, Search } from 'lucide-react';
 import { useState } from 'react';
 import { useSearchParams } from 'react-router';
+import { Locked } from '../../components/Locked';
 import { useRefresh, useSalon } from '../../app/salon';
 import { Empty, Field, Loading, Notice, Segmented, Sheet, useToast } from '../../components/ui';
 import { formatDateTime } from '../../lib/dates';
@@ -14,7 +15,7 @@ type Kind = 'all' | 'retail' | 'consumable';
 const MOVE_LABEL: Record<string, string> = { purchase: 'Stock in', use: 'Used in salon', adjust: 'Correction', return: 'Returned', sale: 'Sold', void: 'Bill voided' };
 
 export function InventoryPage() {
-  const { salon, can } = useSalon();
+  const { salon, can, has } = useSalon();
   const manage = can('inventory.manage');
   const [params] = useSearchParams();
   const [kind, setKind] = useState<Kind>('all');
@@ -31,6 +32,7 @@ export function InventoryPage() {
     },
   });
   const all = products.data ?? [];
+  if (!has('inventory')) return <div className="stack lg"><div className="page-head"><h1>Inventory</h1></div><Locked title="Know your stock">Track products and salon supplies, sell them on the bill and see what is running low.</Locked></div>;
   const isLow = (p: Product) => Number(p.stock_qty) <= Number(p.reorder_level);
   const list = all.filter((p) => (kind === 'all' || p.kind === kind) && (!low || isLow(p)) && (!term || `${p.name} ${p.brand ?? ''} ${p.sku ?? ''}`.toLowerCase().includes(term.toLowerCase())));
   const value = all.reduce((a, p) => a + Math.max(Number(p.stock_qty), 0) * p.cost_paise, 0);

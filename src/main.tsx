@@ -32,6 +32,7 @@ const TeamPage = lazy(() => import('./features/team/TeamPage').then((m) => ({ de
 const InventoryPage = lazy(() => import('./features/inventory/InventoryPage').then((m) => ({ default: m.InventoryPage })));
 const ReportsPage = lazy(() => import('./features/reports/ReportsPage').then((m) => ({ default: m.ReportsPage })));
 const SettingsPage = lazy(() => import('./features/settings/SettingsPage').then((m) => ({ default: m.SettingsPage })));
+const PlanPage = lazy(() => import('./features/plan/PlanPage').then((m) => ({ default: m.PlanPage })));
 const BookingPage = lazy(() => import('./features/booking/BookingPage').then((m) => ({ default: m.BookingPage })));
 
 const ManageBooking = lazy(() => import('./features/booking/ManageBooking').then((m) => ({ default: m.ManageBooking })));
@@ -148,6 +149,7 @@ const router = createBrowserRouter(
           <Route path="inventory" element={<Allow><InventoryPage /></Allow>} />
           <Route path="reports" element={<Allow perm="reports.view"><ReportsPage /></Allow>} />
           <Route path="settings" element={<Allow><SettingsPage /></Allow>} />
+          <Route path="plan" element={<Allow><PlanPage /></Allow>} />
           <Route path="*" element={<Empty title="Page not found" />} />
         </Route>
       </Route>

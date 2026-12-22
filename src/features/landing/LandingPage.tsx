@@ -6,6 +6,7 @@ import { Link } from 'react-router';
 import { Logo } from '../../components/ui';
 import { waText } from '../../components/salon';
 import { billTotals } from '../../lib/bill';
+import { PLANS } from '../../lib/plan';
 import { formatINR } from '../../lib/money';
 import './landing.css';
 
@@ -377,14 +378,14 @@ const GROUPS: [string, string[]][] = [
 ];
 
 const FAQ = [
-  ['How much does it cost?', 'The first 14 days are free, with every feature and no card needed. Before your trial ends we’ll share the monthly plan, and you decide then. If you don’t continue, nothing is charged.'],
+  ['How much does it cost?', `${PLANS.map((p) => `${p.name} is ${formatINR(p.month)}`).join(', ')} a month for one salon. Pay for a year and two months are free. The first 14 days are free with every feature and no card needed, and if you don’t continue, nothing is charged.`],
   ['I’m not registered for GST. Can I still use it?', 'Yes. GST is off unless you turn it on in Settings, so your bills show just the total. If you register later, switch it on and add your GSTIN.'],
   ['Do I need to install anything?', 'No. It runs in the browser on any phone, tablet or laptop. On a phone, choose Add to Home Screen and it opens full-screen like an app.'],
-  ['How do clients book online?', 'You get a link like salon.xelorsoft.com/book/your-salon. Put it in your Instagram bio, Google profile and WhatsApp status. Bookings appear in your calendar straight away.'],
-  ['Can my stylists have their own login?', 'Yes. Add their email in Team and they sign up with it. Their role decides what they can see and do, so a stylist sees the calendar but not your reports.'],
+  ['How do clients book online?', 'On Growth and Pro, you get a link like salon.xelorsoft.com/book/your-salon. Put it in your Instagram bio, Google profile and WhatsApp status. Bookings appear in your calendar straight away.'],
+  ['Can my stylists have their own login?', 'Yes: 2 staff logins on Starter, 5 on Growth and no limit on Pro. Stylists without a login still get their own calendar column. Add their email in Team and they sign up with it. Their role decides what they can see and do, so a stylist sees the calendar but not your reports.'],
   ['Does it send WhatsApp messages by itself?', 'No. XS Salon writes the message in English or Malayalam, and one tap opens WhatsApp with it filled in. You or your staff press send, from the salon’s own number.'],
   ['Is my salon’s data kept separate?', 'Yes. Every record belongs to one salon, and the database itself refuses any request that crosses salons.'],
-  ['Is my data safe if I stop using it?', 'Nothing is deleted. Your clients, bills and reports stay in your account, and you can download your reports as a spreadsheet any time.'],
+  ['Is my data safe if I stop using it?', 'Nothing is deleted. You can still sign in, look up your clients and bills, and download your reports as a spreadsheet. New bookings and bills are paused until you choose a plan.'],
   ['Who do I contact if I get stuck?', 'Write to support@xelorsoft.com. A person from our team reads every message and replies.'],
 ];
 
@@ -431,7 +432,7 @@ export function LandingPage() {
         <div className="lp-wrap lp-nav-in">
           <Link to="/" aria-label="XS Salon home"><Mark /></Link>
           <nav className="lp-links" aria-label="Sections">
-            <a href="#booking">Online booking</a><a href="#billing">Billing</a><a href="#owner">For owners</a><a href="#start">Getting started</a><a href="#faq">Questions</a>
+            <a href="#booking">Online booking</a><a href="#billing">Billing</a><a href="#owner">For owners</a><a href="#plans">Plans</a><a href="#faq">Questions</a>
           </nav>
           <div className="row">
             <Link className="btn ghost on-dark" to="/login">Sign in</Link>
@@ -568,6 +569,26 @@ export function LandingPage() {
         </div>
       </section>
 
+      <section id="plans" className="lp-section">
+        <div className="lp-wrap">
+          <div className="lp-head">
+            <h2>Start free, then pick your size.</h2>
+            <p>14 days with every feature. After that, a monthly price for one salon, or pay for a year and get two months free.</p>
+          </div>
+          <div className="plan-grid">
+            {PLANS.map((p) => (
+              <div key={p.code} className="card plan-card">
+                <h3>{p.name}</h3>
+                <p className="muted">{p.forWho}</p>
+                <p className="plan-price"><b className="num">{formatINR(p.month)}</b> <span className="muted">a month</span></p>
+                <p className="muted">or {formatINR(p.year)} a year</p>
+                <ul className="plan-points">{p.points.map((x) => <li key={x}><Check size={17} aria-hidden /> {x}</li>)}</ul>
+                <Link className={`btn block lg${p.code === 'growth' ? ' primary' : ''}`} to="/login?mode=signup">Start free trial</Link>
+              </div>))}
+          </div>
+        </div>
+      </section>
+
       <section id="faq" className="lp-section tint">
         <div className="lp-wrap narrow">
           <div className="lp-head"><h2>Questions owners ask</h2></div>
@@ -599,6 +620,7 @@ export function LandingPage() {
             <a href="#booking">Online booking</a>
             <a href="#billing">Billing</a>
             <a href="#features">Features</a>
+            <a href="#plans">Plans</a>
             <a href="#faq">Questions</a>
             <Link to="/login">Sign in</Link>
           </nav>

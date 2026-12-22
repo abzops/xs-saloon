@@ -25,7 +25,7 @@ const appts = [[2, 10, 0], [3, 11, 30], [4, 14, 0]].map(([s, h, i], k) => ({ id:
 export type Calls = { fn: string; body: Record<string, unknown> }[];
 
 /** Serves every API call the app makes and records what it tried to write. */
-export async function stub(page: Page, role?: 'owner' | 'stylist', over: Record<string, unknown> = {}): Promise<Calls> {
+export async function stub(page: Page, role?: 'owner' | 'stylist', over: Record<string, unknown> = {}, sub: Record<string, unknown> = {}): Promise<Calls> {
   const calls: Calls = [];
   const uid = id(99);
   if (role) {
@@ -53,7 +53,8 @@ export async function stub(page: Page, role?: 'owner' | 'stylist', over: Record<
     ...over,
   };
   const tables: Record<string, unknown[]> = {
-    salons: [salon], salon_staff: team, salon_subscriptions: [{ salon_id: id(1), plan: 'trial', status: 'trialing', trial_ends_at: new Date(now + 9 * 864e5).toISOString(), paid_until: null }],
+    salons: [salon], salon_staff: team, salon_subscriptions: [{ salon_id: id(1), plan: 'trial', status: 'trialing', trial_ends_at: new Date(now + 9 * 864e5).toISOString(), paid_until: null, complimentary: false, ...sub }],
+    saas_prices: [['starter', 499], ['growth', 999], ['pro', 1999]].flatMap(([plan, r]) => [{ plan, period: 'month', amount_paise: Number(r) * 100 }, { plan, period: 'year', amount_paise: Number(r) * 1000 }]), saas_payments: (over.saas_payments as unknown[]) ?? [],
     role_permissions: (PERMS[role ?? 'owner'] ?? []).map((permission) => ({ permission })), services, service_categories: [{ id: id(10), salon_id: id(1), name: 'Hair', sort: 1 }],
     products, clients: [client], appointments: appts, time_off: [], expenses: [], stock_moves: [],
     invoices: role === 'stylist' ? [] : [{ id: id(70), invoice_no: 'GS-2612-0042', created_at: at(12), status: 'paid', subtotal_paise: 223000, discount_paise: 0, taxable_paise: 200000, tax_paise: 23000, total_paise: 223000, tip_paise: 0,
@@ -75,6 +76,11 @@ export async function stub(page: Page, role?: 'owner' | 'stylist', over: Record<
         start: `${today}T10:30`, staff: 'Anu', services: ['Haircut'], total_paise: 60000, can_cancel: !cancelled });
       const v = fns[fn] ?? null;
       return v instanceof Error ? send({ code: 'P0001', message: v.message }, 400) : send(v);
+    }
+    if (path.endsWith('/functions/v1/salon-billing')) {
+      const body = req.postDataJSON();
+      calls.push({ fn: `billing:${body.action}`, body });
+      return send(body.action === 'start' ? { url: 'http://127.0.0.1:4173/theme.js?razorpay' } : { paid: true });
     }
     const table = path.match(/\/rest\/v1\/(\w+)/)?.[1];
     if (!table) return send({});

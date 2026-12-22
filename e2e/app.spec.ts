@@ -110,7 +110,7 @@ test('leave is added from the calendar and warns about clashes', async ({ page }
 test('every owner screen opens cleanly', async ({ page }) => {
   await stub(page, 'owner');
   for (const [path, title] of [['', /Good/], ['/calendar', 'Calendar'], ['/sales', 'Sales'], ['/clients', 'Clients'], ['/services', 'Services'], ['/team', 'Team'],
-    ['/inventory', 'Inventory'], ['/reports', 'Reports'], ['/settings', 'Settings']] as const) {
+    ['/inventory', 'Inventory'], ['/reports', 'Reports'], ['/settings', 'Settings'], ['/plan', 'Plan']] as const) {
     await page.goto(`/s/glow${path}`);
     await expect(page.getByRole('heading', { level: 1 })).toHaveText(title);
     await page.waitForLoadState('networkidle');
@@ -139,4 +139,50 @@ test('the report export opens safely in a spreadsheet', async ({ page }) => {
   const csv = readFileSync((await file.path())!, 'utf8');
   expect(csv).toContain('"Nair, Anu",2230.00');
   expect(csv).toContain('18%,1000.00,90.00,90.00,180.00');
+});
+
+test('the trial has ended: the owner is told, and can pay', async ({ page }) => {
+  const calls = await stub(page, 'owner', {}, { trial_ends_at: new Date(Date.now() - 864e5).toISOString() });
+  await page.goto('/s/glow');
+  await expect(page.getByText('Your free trial has ended.')).toBeVisible();
+  await page.getByRole('link', { name: 'See plans' }).click();
+  await clean(page);
+  await expect(page.getByRole('button', { name: /^Pay ₹/ })).toHaveCount(3);
+  await page.getByRole('button', { name: 'Pay ₹999', exact: true }).click();
+  await page.waitForURL(/razorpay/);
+  expect(calls.find((c) => c.fn === 'billing:start')?.body).toMatchObject({ plan: 'growth', period: 'month' });
+});
+
+test('coming back from Razorpay confirms the payment', async ({ page }) => {
+  await stub(page, 'owner', { saas_payments: [{ id: 'x', plan: 'starter', period: 'month', amount_paise: 49900, paid_at: new Date().toISOString(), covers_to: new Date(Date.now() + 30 * 864e5).toISOString(), payment_id: 'pay_1' }] },
+    { paid_until: new Date(Date.now() + 30 * 864e5).toISOString() });
+  await page.goto('/s/glow/plan?paid=1');
+  await expect(page.getByText('Payment received')).toBeVisible();
+  await expect(page.getByText('pay_1')).toBeVisible();
+  await clean(page);
+});
+
+test('staff see the plan ended but cannot pay', async ({ page }) => {
+  await stub(page, 'stylist', {}, { trial_ends_at: new Date(Date.now() - 864e5).toISOString() });
+  await page.goto('/s/glow');
+  await expect(page.getByText('Ask the owner to choose a plan')).toBeVisible();
+  await page.goto('/s/glow/plan');
+  await expect(page.getByText('Only the owner can pay')).toBeVisible();
+  await expect(page.getByRole('button', { name: /^Pay/ })).toHaveCount(0);
+});
+
+test('Starter: booking, stock and team results point to Growth', async ({ page }) => {
+  await stub(page, 'owner', {}, { plan: 'starter', trial_ends_at: new Date(Date.now() - 864e5).toISOString(), paid_until: new Date(Date.now() + 20 * 864e5).toISOString() });
+  await page.goto('/s/glow');
+  await expect(page.getByText('Sales today')).toBeVisible();
+  await expect(page.getByText('Share link')).toHaveCount(0);
+  await expect(page.getByText('Low stock')).toHaveCount(0);
+  for (const path of ['settings', 'inventory', 'reports']) {
+    await page.goto(`/s/glow/${path}`);
+    await expect(page.getByText('It comes with the Growth and Pro plans')).toBeVisible();
+    await clean(page);
+  }
+  await expect(page.getByText('Team performance')).toHaveCount(0);
+  await page.goto('/s/glow/plan');
+  await expect(page.getByText('Your plan', { exact: true })).toBeVisible();
 });

@@ -31,3 +31,9 @@ All three run in GitHub Actions before every deploy.
 All money and booking writes go through permission-checked database functions (`checkout`, `book_appointment`, `void_invoice`, …).
 Tables are protected by row level security; staff roles (owner, manager, receptionist, stylist) map to permissions in `role_permissions`.
 Visitors can only call `public_salon`, `public_slots`, `public_book`, and `public_booking` / `public_cancel` with the private link from their own booking.
+
+## Plan and payments
+
+Starter, Growth and Pro: prices in `saas_prices`, contents in `plan_features`, public copy in `src/lib/plan.ts` (change them together). `can_write()` decides whether a salon can make changes: free trial, paid period plus 3 days, or complimentary. After that it is read-only and online booking pauses.
+
+Payments use Razorpay payment links through the `salon-billing` Edge Function (deploy with "verify JWT" off). It needs the secrets `RAZORPAY_KEY_ID`, `RAZORPAY_KEY_SECRET` and `RAZORPAY_WEBHOOK_SECRET`. The webhook event is `payment_link.paid`.
