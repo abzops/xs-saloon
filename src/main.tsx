@@ -7,7 +7,7 @@ import './styles/easy.css';
 import './lib/theme';
 
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import { lazy, StrictMode, Suspense, type ReactNode } from 'react';
+import { lazy, StrictMode, Suspense, useEffect, type ReactNode } from 'react';
 import { createRoot } from 'react-dom/client';
 import {
   createBrowserRouter, createRoutesFromElements, Link, Navigate, Outlet, Route, RouterProvider, useParams, useRouteError, useSearchParams,
@@ -16,7 +16,7 @@ import { AuthProvider, useAuth } from './app/auth';
 import { SalonProvider, useMySalons, useSalon, useSalonBySlug } from './app/salon';
 import { Shell } from './app/Shell';
 import { Empty, Loading, Notice, ToastProvider } from './components/ui';
-import { LoginPage, SetNewPassword, SetupSalon } from './features/auth/AuthPages';
+import { LoginOff, LoginPage, SetNewPassword, SetupSalon } from './features/auth/AuthPages';
 import { Dashboard } from './features/dashboard/Dashboard';
 import { EasyBill } from './features/easy/EasyBill';
 import { EasyHome } from './features/easy/EasyHome';
@@ -114,14 +114,22 @@ function Home() {
   return <Navigate to={`/s/${pick.slug}`} replace />;
 }
 
+/** The address is wrong, or the owner turned this person's login off. */
+function NoSalon() {
+  const { session } = useAuth();
+  const { data, error, isFetching, refetch } = useMySalons();
+  useEffect(() => { void refetch(); }, [refetch]); // the list may be from before the login was turned off
+  if (isFetching) return <Splash />;
+  if (session?.user.app_metadata?.xs_staff_login && !error && !data?.length) return <LoginOff />;
+  return <div className="center-screen"><Empty title="Salon not found"><Link className="btn" to="/">Go home</Link></Empty></div>;
+}
+
 function SalonLayout() {
   const { slug } = useParams();
   const ctx = useSalonBySlug(slug);
   if (ctx.isPending) return <Splash />;
   if (ctx.error) return <div className="center-screen"><Notice tone="bad">{errorMessage(ctx.error)}</Notice></div>;
-  if (!ctx.data) {
-    return <div className="center-screen"><Empty title="Salon not found"><Link className="btn" to="/">Go home</Link></Empty></div>;
-  }
+  if (!ctx.data) return <NoSalon />;
   try { localStorage.setItem('xs-salon', ctx.data.salon.slug); } catch { /* storage blocked */ }
   return <SalonProvider key={ctx.data.salon.id} value={ctx.data}><Shell /></SalonProvider>;
 }

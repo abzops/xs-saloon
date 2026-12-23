@@ -383,8 +383,11 @@ test('staff sign in with a username; the link fills it in', async ({ page }) => 
 });
 
 test('a login the owner turned off cannot start a new salon', async ({ page }) => {
-  await stub(page, 'stylist', { my_salons: [] }, {}, { xs_staff_login: true });
-  await page.goto('/');
-  await expect(page.getByRole('heading', { name: 'No access right now' })).toBeVisible();
+  await stub(page, 'stylist', { my_salons: [], salons: [] }, {}, { xs_staff_login: true });
+  for (const at of ['/', '/s/glow/team']) {
+    await page.goto(at);
+    await expect(page.getByRole('heading', { name: 'Your login is turned off' })).toBeVisible();
+    await expect(page.getByRole('heading', { name: 'നിങ്ങളുടെ ലോഗിൻ ഓഫ് ആണ്' })).toBeVisible();
+  }
   await expect(page.getByText('Set up your salon')).toHaveCount(0);
 });

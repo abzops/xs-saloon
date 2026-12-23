@@ -74,16 +74,16 @@ export function LoginDetails({ made: { creds, reset }, preview = false, words }:
         <div><dt>{w.username}</dt><dd data-testid="staff-username">{creds.username}</dd></div>
         <div><dt>{w.password}</dt><dd data-testid="staff-password">{creds.password}</dd></div>
       </dl>
+      <Notice tone="warn">{w.onceOnly}</Notice>
+      {creds.phone
+        ? <a className="btn primary block xl ez-go" href={waLink(creds.phone, text)} target="_blank" rel="noopener noreferrer"><MessageCircle size={22} aria-hidden /> {w.sendLogin}</a>
+        : <Notice>{w.noNumber}</Notice>}
+      <button type="button" className="btn block" onClick={copy}><Copy size={18} aria-hidden /> {w.copyLogin}</button>
       <div className="stack">
         <span className="muted">{w.messageLang}</span>
         <Segmented label={w.messageLang} value={lang} onChange={setLang} options={[{ value: 'en', label: 'English' }, { value: 'ml', label: 'മലയാളം' }]} />
       </div>
       {preview && <pre className="cred-message">{text}</pre>}
-      {creds.phone
-        ? <a className="btn primary block xl ez-go" href={waLink(creds.phone, text)} target="_blank" rel="noopener noreferrer"><MessageCircle size={22} aria-hidden /> {w.sendLogin}</a>
-        : <Notice>{w.noNumber}</Notice>}
-      <button type="button" className="btn block" onClick={copy}><Copy size={18} aria-hidden /> {w.copyLogin}</button>
-      <Notice tone="warn">{w.onceOnly}</Notice>
     </div>
   );
 }

@@ -1,5 +1,5 @@
 import { useQuery } from '@tanstack/react-query';
-import { CalendarDays, CalendarPlus, ChevronRight, Receipt, Search } from 'lucide-react';
+import { CalendarDays, CalendarPlus, ChevronRight, ReceiptIndianRupee, Search } from 'lucide-react';
 import { Link } from 'react-router';
 import { useCatalog, useSalon } from '../../app/salon';
 import { Loading, Notice } from '../../components/ui';
@@ -39,7 +39,7 @@ export function EasyHome() {
       <div className="ez-top"><span className="muted">{formatDay(s.today, { weekday: 'long', day: 'numeric', month: 'long' })}</span><LangSwitch /></div>
       <h1>{w.hello}</h1>
       <nav className="ez-tiles" aria-label={w.hello}>
-        {can('billing.create') && <Link className="ez-tile main" to={`${base}/sales/new`}><Receipt size={34} /><b>{w.newBill}</b><small>{w.newBillSub}</small></Link>}
+        {can('billing.create') && <Link className="ez-tile main" to={`${base}/sales/new`}><ReceiptIndianRupee size={34} /><b>{w.newBill}</b><small>{w.newBillSub}</small></Link>}
         {can('calendar.manage') && <Link className="ez-tile" to={`${base}/calendar?new=1`}><CalendarPlus size={34} /><b>{w.book}</b><small>{w.bookSub}</small></Link>}
         <Link className="ez-tile" to={`${base}/calendar`}><CalendarDays size={34} /><b>{w.todayList}</b><small>{w.nBookings(s.appts_today)}</small></Link>
         <Link className="ez-tile" to={`${base}/clients`}><Search size={34} /><b>{w.findClient}</b><small>{w.findClientSub}</small></Link>

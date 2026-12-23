@@ -1,5 +1,5 @@
 import {
-  BarChart3, CalendarDays, Check, ChevronDown, IndianRupee, Minus, Package, Plus, Receipt, Scissors, Settings, UserRound, Users,
+  BarChart3, CalendarDays, Check, ChevronDown, IndianRupee, Minus, Package, Plus, ReceiptIndianRupee, Scissors, Settings, UserRound, Users,
 } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import { Link } from 'react-router';
@@ -71,7 +71,7 @@ function HeroDay() {
     <div className="lp-win" aria-label="XS Salon calendar for a busy Saturday">
       <aside className="lp-win-side" aria-hidden="true">
         <img src={`${BRAND}badge-white.svg`} alt="" width={26} height={26} />
-        {[CalendarDays, Receipt, Users, Scissors, UserRound, Package, BarChart3, Settings].map((I, i) => (
+        {[CalendarDays, ReceiptIndianRupee, Users, Scissors, UserRound, Package, BarChart3, Settings].map((I, i) => (
           <span key={i} className={i === 0 ? 'on' : ''}><I size={18} strokeWidth={1.8} /></span>
         ))}
       </aside>

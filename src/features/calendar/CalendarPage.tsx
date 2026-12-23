@@ -1,5 +1,5 @@
 import { useMutation, useQuery } from '@tanstack/react-query';
-import { CalendarOff, CalendarPlus, ChevronLeft, ChevronRight, Pencil, Phone, Receipt } from 'lucide-react';
+import { CalendarOff, CalendarPlus, ChevronLeft, ChevronRight, Pencil, Phone, ReceiptIndianRupee } from 'lucide-react';
 import { useLayoutEffect, useRef, useState } from 'react';
 import { Link, useNavigate, useSearchParams } from 'react-router';
 import { useCatalog, useRefresh, useSalon } from '../../app/salon';
@@ -292,9 +292,9 @@ function AppointmentDetail({ a, onClose, onEdit }: { a: Appointment; onClose: ()
           </div>
         )}
         {isOpen && can('billing.create') && (
-          <button className="btn primary block xl" onClick={() => navigate(`${base}/sales/new?appt=${a.id}`)}><Receipt size={18} /> Checkout</button>
+          <button className="btn primary block xl" onClick={() => navigate(`${base}/sales/new?appt=${a.id}`)}><ReceiptIndianRupee size={18} /> Checkout</button>
         )}
-        {a.invoice_id && <Link className="btn block" to={`${base}/sales/${a.invoice_id}`}><Receipt size={18} /> View bill</Link>}
+        {a.invoice_id && <Link className="btn block" to={`${base}/sales/${a.invoice_id}`}><ReceiptIndianRupee size={18} /> View bill</Link>}
         {isOpen && canEdit && (
           <div className="row">
             <button className="btn ghost small" onClick={() => setClosing('no_show')}>Mark no-show</button>

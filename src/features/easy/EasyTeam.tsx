@@ -26,7 +26,7 @@ export function EasyTeam() {
       <h1>{at.made.reset ? w.passwordReady : w.loginReady}</h1>
       <p className="muted">{at.made.creds.name}</p>
       <LoginDetails made={at.made} />
-      <button type="button" className="btn block" onClick={list}>{w.done}</button>
+      <div className="ez-foot"><button type="button" className="btn block ez-go" onClick={list}>{w.done}</button></div>
     </div>);
   const open = at.on === 'person' ? team.find((s) => s.id === at.id) : undefined;
   if (at.on === 'person' && open) return <Person s={open} problem={at.problem} onBack={list} onMade={(made) => setAt({ on: 'login', made })} />;
@@ -81,13 +81,14 @@ function AddStaff({ onBack, onMade, onSaved }: { onBack: () => void; onMade: (m:
       </form>
     </Step>);
   return (
-    <Step n={3} of={3} title={w.staffRole} onBack={() => setN(2)}>
+    <Step n={3} of={3} title={w.staffRole} onBack={() => setN(2)} foot={<div className="stack">
+      {!room.full && <button type="button" className="btn primary block ez-go" disabled={save.isPending} onClick={() => go(true)}>{save.isPending ? w.wait : w.saveLogin}</button>}
+      <button type="button" className={`btn block ${room.full ? 'primary ez-go' : 'ghost'}`} disabled={save.isPending} onClick={() => go(false)}>{w.saveNoLogin}</button>
+    </div>}>
       <div className="ez-list">{ROLES.map((r) => (
         <button key={r} type="button" className="ez-row" aria-pressed={role === r} onClick={() => setRole(r)}><span><b>{roles[r][0]}</b><small className="muted">{roles[r][1]}</small></span></button>))}</div>
       {room.full && <Notice>{w.loginsFull(room.limit!)}</Notice>}
       {save.error && <Notice tone="bad">{errorMessage(save.error)}</Notice>}
-      {!room.full && <button type="button" className="btn primary block ez-go" disabled={save.isPending} onClick={() => go(true)}>{save.isPending ? w.wait : w.saveLogin}</button>}
-      <button type="button" className={`btn block ${room.full ? 'primary ez-go' : 'ghost'}`} disabled={save.isPending} onClick={() => go(false)}>{w.saveNoLogin}</button>
     </Step>);
 }
 

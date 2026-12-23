@@ -1,5 +1,5 @@
 import {
-  ALargeSmall, BarChart3, CalendarDays, Home, LogOut, Menu, Package, Receipt, Scissors, Settings, Users, UsersRound,
+  ALargeSmall, BarChart3, CalendarDays, Home, LogOut, Menu, Package, ReceiptIndianRupee, Scissors, Settings, Users, UsersRound,
 } from 'lucide-react';
 import { useEffect, useLayoutEffect, useRef, useState, type ComponentType } from 'react';
 import { Link, NavLink, Outlet, useLocation } from 'react-router';
@@ -18,7 +18,7 @@ type NavItem = { to: string; label: string; icon: ComponentType<{ size?: number;
 const NAV: NavItem[] = [
   { to: '', label: 'Home', icon: Home },
   { to: 'calendar', label: 'Calendar', icon: CalendarDays },
-  { to: 'sales', label: 'Sales', icon: Receipt, perm: 'billing.create' },
+  { to: 'sales', label: 'Sales', icon: ReceiptIndianRupee, perm: 'billing.create' },
   { to: 'clients', label: 'Clients', icon: Users },
   { to: 'services', label: 'Services', icon: Scissors },
   { to: 'team', label: 'Team', icon: UsersRound },

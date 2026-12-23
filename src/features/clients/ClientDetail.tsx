@@ -1,5 +1,5 @@
 import { useQuery } from '@tanstack/react-query';
-import { CalendarPlus, Pencil, Phone, Receipt } from 'lucide-react';
+import { CalendarPlus, Pencil, Phone, ReceiptIndianRupee } from 'lucide-react';
 import { useState } from 'react';
 import { Link, useParams } from 'react-router';
 import { useCatalog, useSalon } from '../../app/salon';
@@ -76,7 +76,7 @@ export function ClientDetail() {
       </div>
       <div className="row">
         {can('calendar.manage') && <button className="btn primary" onClick={() => setBooking(true)}><CalendarPlus size={18} /> Book</button>}
-        {can('billing.create') && <Link className="btn" to={`${base}/sales/new?client=${d.id}`}><Receipt size={18} /> New bill</Link>}
+        {can('billing.create') && <Link className="btn" to={`${base}/sales/new?client=${d.id}`}><ReceiptIndianRupee size={18} /> New bill</Link>}
         <a className="btn" href={`tel:${d.phone}`}><Phone size={18} /> Call</a>
         <WhatsAppButton phone={d.phone} kind={waKind} small={false} facts={{ name: d.full_name, amountPaise: due }} />
         {can('clients.manage') && <button className="btn" onClick={() => setEditing(true)}><Pencil size={18} /> Edit</button>}

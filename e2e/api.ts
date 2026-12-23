@@ -55,7 +55,7 @@ export async function stub(page: Page, role?: 'owner' | 'stylist', over: Record<
     ...over,
   };
   const tables: Record<string, unknown[]> = {
-    salons: [salon], salon_staff: team, salon_subscriptions: [{ salon_id: id(1), plan: 'trial', status: 'trialing', trial_ends_at: new Date(now + 9 * 864e5).toISOString(), paid_until: null, complimentary: false, ...sub }],
+    salons: (over.salons as unknown[]) ?? [salon], salon_staff: team, salon_subscriptions: [{ salon_id: id(1), plan: 'trial', status: 'trialing', trial_ends_at: new Date(now + 9 * 864e5).toISOString(), paid_until: null, complimentary: false, ...sub }],
     saas_prices: [['starter', 499], ['growth', 999], ['pro', 1999]].flatMap(([plan, r]) => [{ plan, period: 'month', amount_paise: Number(r) * 100 }, { plan, period: 'year', amount_paise: Number(r) * 1000 }]), saas_payments: (over.saas_payments as unknown[]) ?? [],
     role_permissions: (PERMS[role ?? 'owner'] ?? []).map((permission) => ({ permission })), services, service_categories: [{ id: id(10), salon_id: id(1), name: 'Hair', sort: 1 }],
     products, clients: [client], appointments: appts, time_off: [], expenses: [], stock_moves: [],

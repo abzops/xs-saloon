@@ -186,9 +186,17 @@ export function SetNewPassword() {
 export function SetupSalon() {
   const { session } = useAuth();
   if (!session?.user.app_metadata?.xs_staff_login) return <NewSalon />;
+  return <LoginOff />;
+}
+
+/** Both languages at once: this person cannot reach the language choice. */
+export function LoginOff() {
   return (
     <AuthLayout back={false}>
-      <div className="ios-titles"><h1>No access right now</h1><p className="muted">The salon owner has turned off this login. Ask them to turn it on again.</p></div>
+      <div className="ios-titles">
+        <h1>Your login is turned off</h1><p className="muted">Ask the salon owner.</p>
+        <h2 lang="ml">നിങ്ങളുടെ ലോഗിൻ ഓഫ് ആണ്</h2><p className="muted" lang="ml">സലൂൺ ഉടമയോട് ചോദിക്കുക.</p>
+      </div>
       <button type="button" className="btn block xl" onClick={() => supabase.auth.signOut()}>Sign out</button>
     </AuthLayout>
   );
