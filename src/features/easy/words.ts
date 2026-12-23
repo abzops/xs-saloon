@@ -1,7 +1,13 @@
-import { useLang, type AppLang } from '../../lib/view';
+import { useLang, useView, type AppLang } from '../../lib/view';
 
 const en = {
+  locale: 'en-IN',
   home: 'Home', bookings: 'Bookings', bills: 'Bills', clients: 'Clients', more: 'More',
+  services: 'Services', stock: 'Inventory', reports: 'Reports', settings: 'Settings', signOut: 'Sign out', look: 'Appearance', looks: { system: 'Auto', light: 'Light', dark: 'Dark' },
+  roles: { owner: 'Owner', manager: 'Manager', receptionist: 'Receptionist', stylist: 'Stylist' }, trialEnds: (n: number) => `Trial ends in ${n} day${n === 1 ? '' : 's'}`,
+  seePlans: 'See plans', askOwner: 'Ask the owner to choose a plan.', suspended: 'This salon is suspended. You can view and export, but changes are paused. Write to support@xelorsoft.com.',
+  planOver: (had: boolean) => `Your ${had ? 'plan' : 'free trial'} has ended. You can view and export everything, but changes and online booking are paused.`,
+  planGrace: (n: number) => `Your plan has ended. Changes pause in ${n} day${n === 1 ? '' : 's'}.`, trialSoon: (n: number) => `Your free trial ends in ${n} day${n === 1 ? '' : 's'}.`, planSoon: (n: number) => `Your plan ends in ${n} day${n === 1 ? '' : 's'}.`,
   hello: 'What would you like to do?', newBill: 'New bill', newBillSub: 'Client is paying now', book: 'Book a client', bookSub: 'For today or another day',
   todayList: 'Today’s bookings', findClient: 'Find a client', findClientSub: 'Name or phone number', salesToday: 'Sales today', nBills: (n: number) => `${n} bill${n === 1 ? '' : 's'}`,
   nBookings: (n: number) => (n ? `${n} booking${n === 1 ? '' : 's'}` : 'No bookings yet'), comingUp: 'Coming up today', nothing: 'No more bookings today.',
@@ -37,7 +43,13 @@ const PROBLEMS_ML: [RegExp, string][] = [
   [/sign in/i, 'വീണ്ടും ലോഗിൻ ചെയ്യുക.'],
 ];
 const ml: Words = {
+  locale: 'ml-IN',
   home: 'ഹോം', bookings: 'ബുക്കിങ്', bills: 'ബില്ലുകൾ', clients: 'കസ്റ്റമേഴ്സ്', more: 'കൂടുതൽ',
+  services: 'സർവീസുകൾ', stock: 'സ്റ്റോക്ക്', reports: 'റിപ്പോർട്ട്', settings: 'സെറ്റിങ്സ്', signOut: 'സൈൻ ഔട്ട്', look: 'നിറം', looks: { system: 'ഓട്ടോ', light: 'ലൈറ്റ്', dark: 'ഡാർക്ക്' },
+  roles: { owner: 'ഉടമ', manager: 'മാനേജർ', receptionist: 'റിസപ്ഷൻ', stylist: 'സ്റ്റൈലിസ്റ്റ്' }, trialEnds: (n) => `ട്രയൽ തീരാൻ ${n} ദിവസം`,
+  seePlans: 'പ്ലാനുകൾ കാണുക', askOwner: 'പ്ലാൻ എടുക്കാൻ ഉടമയോട് പറയുക.', suspended: 'ഈ സലൂൺ താൽക്കാലികമായി നിർത്തിയിരിക്കുന്നു. കാണാം, ഡൗൺലോഡ് ചെയ്യാം; മാറ്റം വരുത്താൻ പറ്റില്ല. support@xelorsoft.com-ലേക്ക് എഴുതുക.',
+  planOver: (had) => `${had ? 'പ്ലാൻ' : 'ഫ്രീ ട്രയൽ'} തീർന്നു. എല്ലാം കാണാം, ഡൗൺലോഡ് ചെയ്യാം. പക്ഷേ മാറ്റങ്ങളും ഓൺലൈൻ ബുക്കിങ്ങും ഇപ്പോൾ പറ്റില്ല.`,
+  planGrace: (n) => `പ്ലാൻ തീർന്നു. ${n} ദിവസം കഴിഞ്ഞാൽ മാറ്റം വരുത്താൻ പറ്റില്ല.`, trialSoon: (n) => `ഫ്രീ ട്രയൽ തീരാൻ ${n} ദിവസം.`, planSoon: (n) => `പ്ലാൻ തീരാൻ ${n} ദിവസം.`,
   hello: 'എന്താണ് ചെയ്യേണ്ടത്?', newBill: 'പുതിയ ബിൽ', newBillSub: 'ഇപ്പോൾ പണം വാങ്ങാൻ', book: 'ബുക്കിങ് എടുക്കാം', bookSub: 'ഇന്നത്തേക്കോ മറ്റൊരു ദിവസത്തേക്കോ',
   todayList: 'ഇന്നത്തെ ബുക്കിങ്', findClient: 'കസ്റ്റമറെ കണ്ടെത്താം', findClientSub: 'പേര് അല്ലെങ്കിൽ ഫോൺ നമ്പർ', salesToday: 'ഇന്നത്തെ വിൽപ്പന', nBills: (n) => `${n} ബിൽ`,
   nBookings: (n) => (n ? `${n} ബുക്കിങ്` : 'ബുക്കിങ് ഒന്നുമില്ല'), comingUp: 'ഇന്ന് ഇനി വരാനുള്ളവർ', nothing: 'ഇന്ന് ഇനി ബുക്കിങ് ഇല്ല.',
@@ -59,10 +71,16 @@ const ml: Words = {
   noNumber: 'ഈ ആളുടെ വാട്സ്ആപ്പ് നമ്പർ ഇല്ല. മെസ്സേജ് കോപ്പി ചെയ്യുക, അല്ലെങ്കിൽ എഴുതി വെക്കുക.', onceOnly: 'പാസ്‌വേഡ് ഇപ്പോൾ മാത്രമേ കാണൂ. മറന്നാൽ സ്റ്റാഫിൽ പോയി പുതിയത് ഉണ്ടാക്കാം.', done: 'കഴിഞ്ഞു', wait: 'കാത്തിരിക്കുക…',
   hasLogin: 'ലോഗിൻ ഉണ്ട്', noLogin: 'ലോഗിൻ ഇല്ല', isOff: 'ഓഫ് ആണ്', waitingEmail: 'ഇമെയിൽ വഴി ഇതുവരെ ചേർന്നിട്ടില്ല', you: 'നിങ്ങൾ', makeLogin: 'ലോഗിൻ ഉണ്ടാക്കുക', newPassword: 'പുതിയ പാസ്‌വേഡ് ഉണ്ടാക്കുക', ownEmail: 'സ്വന്തം ഇമെയിൽ ഉപയോഗിച്ചാണ് ലോഗിൻ. പാസ്‌വേഡ് മറന്നാൽ ലോഗിൻ പേജിലെ “Forgot password” ഉപയോഗിക്കാം.',
   turnOff: 'ഓഫ് ചെയ്യുക', turnOn: 'വീണ്ടും ഓൺ ചെയ്യുക', turnOffAsk: (n) => `${n}-നെ ഓഫ് ചെയ്യണോ? പിന്നെ ആപ്പ് തുറക്കാനോ ബുക്കിങ് എടുക്കാനോ പറ്റില്ല. പഴയ ബില്ലും ബുക്കിങ്ങും അവിടെത്തന്നെ ഉണ്ടാകും.`, yesOff: 'അതെ, ഓഫ് ചെയ്യുക', no: 'വേണ്ട', staffMore: 'ജോലി ദിവസം, കമ്മീഷൻ, മറ്റു കാര്യങ്ങൾ', savedNoLogin: 'സേവ് ആയി, പക്ഷേ ലോഗിൻ ആയില്ല.', problem: (m) => PROBLEMS_ML.find(([re]) => re.test(m))?.[1] ?? m,
-  fullView: 'മുഴുവൻ വ്യൂ കാണുക', easyView: 'എളുപ്പമുള്ള വ്യൂ കാണുക',
+  fullView: 'ഫുൾ വ്യൂ', easyView: 'എളുപ്പമുള്ള വ്യൂ കാണുക',
 };
 
 /** The words in the chosen language. Screens that are only in English pass 'en'. */
+/** Words for the menu and its notices: the chosen language in Easy view, English in Full view (its screens are English). */
+export function useMenuWords() {
+  const [view] = useView();
+  const [lang] = useLang();
+  return view === 'easy' && lang === 'ml' ? ml : en;
+}
 export function useWords(only?: AppLang) {
   const [lang] = useLang();
   return (only ?? lang) === 'ml' ? ml : en;

@@ -28,12 +28,12 @@ export function EasyDay({ date, list, onDate, onOpen, onNew, onLeave }: {
     onSuccess: () => refresh('appointments', 'dashboard'), onError: (e) => toast(errorMessage(e), 'bad'),
   });
   const rows = [...list].sort((a, b) => Number(GONE.includes(a.status)) - Number(GONE.includes(b.status)) || Date.parse(a.start_at) - Date.parse(b.start_at));
-  const title = date === today ? w.today : date === addDays(today, 1) ? w.tomorrow : formatDay(date, { weekday: 'long' });
+  const title = date === today ? w.today : date === addDays(today, 1) ? w.tomorrow : formatDay(date, { weekday: 'long' }, w.locale);
   return (
     <div className="ez">
       <div className="ez-day">
         <button type="button" className="btn icon-btn" onClick={() => onDate(addDays(date, -1))} aria-label={w.prevDay}><ChevronLeft size={28} /></button>
-        <div><h1>{title}</h1><p className="muted">{formatDay(date, { day: 'numeric', month: 'long' })}, {w.nBookings(list.filter((a) => !GONE.includes(a.status)).length)}</p></div>
+        <div><h1>{title}</h1><p className="muted">{formatDay(date, { day: 'numeric', month: 'long' }, w.locale)}, {w.nBookings(list.filter((a) => !GONE.includes(a.status)).length)}</p></div>
         <button type="button" className="btn icon-btn" onClick={() => onDate(addDays(date, 1))} aria-label={w.nextDay}><ChevronRight size={28} /></button>
       </div>
       {date !== today && <button type="button" className="btn block" onClick={() => onDate(null)}>{w.today}</button>}

@@ -36,7 +36,7 @@ export function EasyHome() {
   const s = summary.data;
   return (
     <div className="ez ez-home">
-      <div className="ez-top"><span className="muted">{formatDay(s.today, { weekday: 'long', day: 'numeric', month: 'long' })}</span><LangSwitch /></div>
+      <div className="ez-top"><span className="muted">{formatDay(s.today, { weekday: 'long', day: 'numeric', month: 'long' }, w.locale)}</span><LangSwitch /></div>
       <h1>{w.hello}</h1>
       <nav className="ez-tiles" aria-label={w.hello}>
         {can('billing.create') && <Link className="ez-tile main" to={`${base}/sales/new`}><ReceiptIndianRupee size={34} /><b>{w.newBill}</b><small>{w.newBillSub}</small></Link>}

@@ -67,6 +67,19 @@ test.describe('staff login screens', () => {
     };
     const go = (page: Page) => page.locator('.ez .btn.primary');
 
+    test('menu', async ({ page }) => {
+      await open(page, {}, '/s/glow');
+      if (size.name === 'phone') await page.locator('.tabbar button').click();
+      const menu = page.locator(size.name === 'phone' ? '.sheet' : '.sidebar');
+      await menu.locator('a').nth(3).waitFor();
+      if (lang === 'ml') { // salon and product names stay in English
+        const said = (await menu.locator('.nav-label, .title, h2, .appearance-row').allTextContents()).join(' ');
+        expect(said).not.toMatch(/[A-Za-z]{3,}/);
+        expect(await menu.locator('a').evaluateAll((all) => all.map((a) => a.getAttribute('title') ?? '').join(' '))).not.toMatch(/[A-Za-z]{3,}/);
+      }
+      await check(page, '18-menu');
+    });
+
     test('Easy view', async ({ page }) => {
       await open(page);
       await page.getByText('Meera Das').waitFor(); await check(page, '01-team');

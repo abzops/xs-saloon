@@ -73,8 +73,8 @@ export function time12(hm: string): string {
 }
 
 /** '2026-11-18' → 'Wed, 18 Nov' (or with custom options) */
-export function formatDay(date: string, opts: Intl.DateTimeFormatOptions = { weekday: 'short', day: 'numeric', month: 'short' }): string {
-  return new Intl.DateTimeFormat('en-IN', { ...opts, timeZone: 'UTC' }).format(new Date(`${date}T12:00:00Z`));
+export function formatDay(date: string, opts: Intl.DateTimeFormatOptions = { weekday: 'short', day: 'numeric', month: 'short' }, locale = 'en-IN'): string {
+  return new Intl.DateTimeFormat(locale, { ...opts, timeZone: 'UTC' }).format(new Date(`${date}T12:00:00Z`));
 }
 
 export function dayOfWeek(date: string): number {

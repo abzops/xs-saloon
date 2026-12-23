@@ -6,11 +6,10 @@ import { Link, NavLink, Outlet, useLocation } from 'react-router';
 import { AppearanceButton, AppearanceControl } from '../components/Appearance';
 import { Logo, Notice, Sheet } from '../components/ui';
 import { setTransition } from '../lib/motion';
-import { days, planAccess, planName } from '../lib/plan';
+import { planAccess, planName } from '../lib/plan';
 import { supabase } from '../lib/supabase';
-import { ROLE_LABEL } from '../lib/types';
 import { useView } from '../lib/view';
-import { useWords } from '../features/easy/words';
+import { useMenuWords, useWords } from '../features/easy/words';
 import { useSalon } from './salon';
 
 type NavItem = { to: string; label: string; icon: ComponentType<{ size?: number; strokeWidth?: number }>; perm?: string };
@@ -35,9 +34,10 @@ export function Shell() {
   const { salon, role, can, canWrite, subscription } = useSalon();
   const [more, setMore] = useState(false);
   const [view, setView] = useView();
-  const w = useWords();
+  const w = useMenuWords();
+  const own = useWords(); // the way back to Easy view stays in the person's language
   const easy = view === 'easy';
-  const say = (label: string) => (easy ? ({ Home: w.home, Calendar: w.bookings, Sales: w.bills, Clients: w.clients } as Record<string, string>)[label] ?? label : label);
+  const say = (label: string) => (easy ? ({ Home: w.home, Calendar: w.bookings, Sales: w.bills, Clients: w.clients, Services: w.services, Team: w.team, Inventory: w.stock, Reports: w.reports, Settings: w.settings } as Record<string, string>)[label] ?? label : label);
   const swap = () => { setView(easy ? 'full' : 'easy'); setMore(false); };
   // Only the signed-in app changes size, never the public pages.
   useEffect(() => { document.documentElement.dataset.view = view; return () => { delete document.documentElement.dataset.view; }; }, [view]);
@@ -50,11 +50,11 @@ export function Shell() {
   const onOverflowRoute = overflow.some((n) => location.pathname.startsWith(link(n)));
   const plan = planAccess(subscription);
   const onPlan = location.pathname === `${base}/plan`;
-  const planLine = salon.status !== 'active' ? 'This salon is suspended. You can view and export, but changes are paused. Write to support@xelorsoft.com.'
-    : plan.state === 'ended' ? `Your ${plan.hadPlan ? 'plan' : 'free trial'} has ended. You can view and export everything, but changes and online booking are paused.`
-    : plan.state === 'grace' ? `Your plan has ended. Changes pause in ${days(plan.daysLeft)}.`
-    : plan.state === 'trial' && plan.daysLeft <= 4 ? `Your free trial ends in ${days(plan.daysLeft)}.`
-    : plan.state === 'paid' && plan.daysLeft <= 5 && role === 'owner' ? `Your plan ends in ${days(plan.daysLeft)}.` : null;
+  const planLine = salon.status !== 'active' ? w.suspended
+    : plan.state === 'ended' ? w.planOver(plan.hadPlan)
+    : plan.state === 'grace' ? w.planGrace(plan.daysLeft)
+    : plan.state === 'trial' && plan.daysLeft <= 4 ? w.trialSoon(plan.daysLeft)
+    : plan.state === 'paid' && plan.daysLeft <= 5 && role === 'owner' ? w.planSoon(plan.daysLeft) : null;
   const tab = () => setTransition('tab');
 
   // Liquid Glass tab bar: an indicator glides to the active tab.
@@ -83,8 +83,8 @@ export function Shell() {
         <img className="rail-mark" src={markOnDark} alt="Xelorsoft" width={36} height={36} />
         <div className="gym-block">
           <strong>{salon.name}</strong>
-          <span>XS Salon{plan.state === 'paid' || plan.state === 'grace' ? ` ${planName(plan.plan)}` : ''} · {ROLE_LABEL[role]}</span>
-          {plan.state === 'trial' && <span>Trial ends in {days(plan.daysLeft)}</span>}
+          <span>XS Salon{plan.state === 'paid' || plan.state === 'grace' ? ` ${planName(plan.plan)}` : ''} · {w.roles[role]}</span>
+          {plan.state === 'trial' && <span>{w.trialEnds(plan.daysLeft)}</span>}
         </div>
         {items.map((n) => (
           <NavLink key={n.label} to={link(n)} end={!n.to} onClick={tab} title={say(n.label)}>
@@ -92,10 +92,10 @@ export function Shell() {
           </NavLink>
         ))}
         <div className="grow" />
-        <button className="signout" onClick={swap} title={easy ? w.fullView : w.easyView}><ALargeSmall size={20} strokeWidth={1.9} /> <span className="nav-label">{easy ? w.fullView : w.easyView}</span></button>
+        <button className="signout" onClick={swap} title={easy ? own.fullView : own.easyView}><ALargeSmall size={20} strokeWidth={1.9} /> <span className="nav-label">{easy ? own.fullView : own.easyView}</span></button>
         <AppearanceButton className="signout" />
-        <button className="signout" onClick={() => supabase.auth.signOut()} title="Sign out">
-          <LogOut size={20} strokeWidth={1.9} /> <span className="nav-label">Sign out</span>
+        <button className="signout" onClick={() => supabase.auth.signOut()} title={w.signOut}>
+          <LogOut size={20} strokeWidth={1.9} /> <span className="nav-label">{w.signOut}</span>
         </button>
       </nav>
 
@@ -108,8 +108,8 @@ export function Shell() {
         <main className="main">
           {planLine && !onPlan && (
             <div style={{ marginBottom: 20 }}>
-              <Notice tone={canWrite ? 'info' : 'warn'}><span className="plan-line"><span>{planLine}{role !== 'owner' && plan.state !== 'trial' && salon.status === 'active' ? ' Ask the owner to choose a plan.' : ''}</span>
-                {role === 'owner' && salon.status === 'active' && <Link className="btn small" to={`${base}/plan`}>See plans</Link>}</span></Notice>
+              <Notice tone={canWrite ? 'info' : 'warn'}><span className="plan-line"><span>{planLine}{role !== 'owner' && plan.state !== 'trial' && salon.status === 'active' ? ` ${w.askOwner}` : ''}</span>
+                {role === 'owner' && salon.status === 'active' && <Link className="btn small" to={`${base}/plan`}>{w.seePlans}</Link>}</span></Notice>
             </div>
           )}
           <Outlet />
@@ -125,32 +125,32 @@ export function Shell() {
           </NavLink>
         ))}
         <button onClick={() => setMore(true)} className={onOverflowRoute || more ? 'active' : ''} aria-haspopup="dialog">
-          <Menu size={23} strokeWidth={1.8} /> <span>{easy ? w.more : 'More'}</span>
+          <Menu size={23} strokeWidth={1.8} /> <span>{w.more}</span>
         </button>
       </nav>
 
       {more && (
-        <Sheet title="More" onClose={() => setMore(false)}>
+        <Sheet title={w.more} onClose={() => setMore(false)}>
           <div className="appearance-row">
-            <span>Appearance</span>
+            <span>{w.look}</span>
             <AppearanceControl />
           </div>
           <ul className="list grouped">
             {overflow.map((n) => (
               <li key={n.label}>
                 <NavLink className="item" to={link(n)} onClick={() => { tab(); setMore(false); }}>
-                  <n.icon size={20} /> <span className="main-col"><span className="title">{n.label}</span></span>
+                  <n.icon size={20} /> <span className="main-col"><span className="title">{say(n.label)}</span></span>
                 </NavLink>
               </li>
             ))}
             <li>
               <button className="item" onClick={swap}>
-                <ALargeSmall size={20} /> <span className="main-col"><span className="title">{easy ? w.fullView : w.easyView}</span></span>
+                <ALargeSmall size={20} /> <span className="main-col"><span className="title">{easy ? own.fullView : own.easyView}</span></span>
               </button>
             </li>
             <li>
               <button className="item" onClick={() => supabase.auth.signOut()}>
-                <LogOut size={20} /> <span className="main-col"><span className="title">Sign out</span></span>
+                <LogOut size={20} /> <span className="main-col"><span className="title">{w.signOut}</span></span>
               </button>
             </li>
           </ul>

@@ -59,7 +59,7 @@ export function EasyBook({ onClose, startDate }: { onClose: () => void; startDat
     onSuccess: async () => { await refresh('appointments', 'dashboard', 'client'); setStep(5); },
     onError: () => { setTime(null); void busy.refetch(); },
   });
-  const dayName = (d: string) => (d === today ? w.today : d === addDays(today, 1) ? w.tomorrow : formatDay(d));
+  const dayName = (d: string) => (d === today ? w.today : d === addDays(today, 1) ? w.tomorrow : formatDay(d, undefined, w.locale));
   const back = () => (step === 1 ? onClose() : setStep(step - 1));
 
   if (step === 5) return (
