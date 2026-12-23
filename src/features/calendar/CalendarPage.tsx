@@ -10,9 +10,10 @@ import { errorMessage } from '../../lib/errors';
 import { formatINR } from '../../lib/money';
 import { rpc, supabase } from '../../lib/supabase';
 import { useView } from '../../lib/view';
+import { useText } from '../easy/text';
 import { EasyBook } from '../easy/EasyBook';
 import { EasyDay } from '../easy/EasyDay';
-import { SOURCE_LABEL, type Appointment, type Staff, type TimeOff } from '../../lib/types';
+import { type Appointment, type Staff, type TimeOff } from '../../lib/types';
 
 const HH = 72; // px per hour
 const toMin = (t: string) => { const [h, m] = t.slice(0, 5).split(':').map(Number); return h * 60 + m; };
@@ -21,6 +22,7 @@ const CLOSED = ['cancelled', 'no_show'];
 
 export function CalendarPage() {
   const [view] = useView();
+  const { t, w } = useText();
   const { salon, can } = useSalon();
   const { activeTeam, loading: catLoading } = useCatalog();
   const tz = salon.timezone;
@@ -86,8 +88,8 @@ export function CalendarPage() {
 
   return (
     <div className="stack lg">
-      {easy ? (appts.error ? <Notice tone="bad">{errorMessage(appts.error)}</Notice> : appts.isPending ? <Loading rows={6} /> : <>
-        {closedDay && <Notice tone="info">Salon closed{closedDay.reason ? `: ${closedDay.reason}` : ''}.</Notice>}
+      {easy ? (appts.error ? <Notice tone="bad">{w.problem(errorMessage(appts.error))}</Notice> : appts.isPending ? <Loading rows={6} /> : <>
+        {closedDay && <Notice tone="info">{t('closedDay')}{closedDay.reason ? `: ${closedDay.reason}` : ''}.</Notice>}
         <EasyDay date={date} list={list} onDate={(d) => set('d', d)} onOpen={(id) => set('a', id)} onNew={() => setForm({ date })} onLeave={() => setLeaving(true)} /></>) : <>
       <div className="page-head">
         <h1>Calendar</h1>
@@ -173,6 +175,7 @@ export type FormInit = { id?: string; client?: ClientLite | null; staff_id?: str
 export function AppointmentSheet({ init, onClose, onSaved }: { init: FormInit; onClose: () => void; onSaved: (date: string) => void }) {
   const { salon } = useSalon();
   const { bookable, services } = useCatalog();
+  const { t, of, w } = useText();
   const refresh = useRefresh();
   const toast = useToast();
   const tz = salon.timezone;
@@ -196,39 +199,39 @@ export function AppointmentSheet({ init, onClose, onSaved }: { init: FormInit; o
       p_salon: salon.id, p_client: client!.id, p_staff: staff, p_start: zoned(date, time, tz).toISOString(), p_service_ids: serviceIds,
       p_source: source, p_notes: notes || null, p_appointment: init.id ?? null, p_force: force,
     }),
-    onSuccess: async () => { await refresh('appointments', 'dashboard', 'client'); toast(init.id ? 'Appointment updated' : 'Appointment booked'); onSaved(date); },
+    onSuccess: async () => { await refresh('appointments', 'dashboard', 'client'); toast(t(init.id ? 'apptUpdated' : 'apptBooked')); onSaved(date); },
     onError: (e) => { if (/already has an appointment|on leave|marked closed/.test(errorMessage(e))) setConflict(true); },
   });
 
   return (
-    <Sheet title={init.id ? 'Edit appointment' : 'New appointment'} onClose={onClose}>
+    <Sheet title={t(init.id ? 'editAppt' : 'newAppt')} onClose={onClose}>
       <form className="stack lg" onSubmit={(e) => { e.preventDefault(); save.mutate(false); }}>
-        <Field label="Client"><ClientPicker value={client} onChange={setClient} /></Field>
-        <div className="field"><span>Services</span><ServicePicker value={serviceIds} onChange={setServiceIds} /></div>
-        <Field label="Stylist">
+        <Field label={t('client')}><ClientPicker value={client} onChange={setClient} /></Field>
+        <div className="field"><span>{t('services')}</span><ServicePicker value={serviceIds} onChange={setServiceIds} /></div>
+        <Field label={t('stylist')}>
           <select className="input" value={staff} onChange={(e) => { setStaff(e.target.value); setConflict(false); }}>
             {bookable.map((s) => <option key={s.id} value={s.id}>{s.display_name}{s.title ? ` — ${s.title}` : ''}</option>)}
           </select>
         </Field>
         <div className="grid-2">
-          <Field label="Date"><input type="date" className="input" value={date} onChange={(e) => { setDate(e.target.value); setConflict(false); }} /></Field>
-          <Field label="Time"><select className="input" value={time} onChange={(e) => { setTime(e.target.value); setConflict(false); }}>
+          <Field label={t('date')}><input type="date" className="input" value={date} onChange={(e) => { setDate(e.target.value); setConflict(false); }} /></Field>
+          <Field label={t('time')}><select className="input" value={time} onChange={(e) => { setTime(e.target.value); setConflict(false); }}>
             {times.map((t) => <option key={t} value={t}>{time12(t)}</option>)}</select></Field>
         </div>
         {!init.id && (
-          <div className="field"><span>Booked via</span>
-            <div className="scroll-x"><Segmented label="Booked via" value={source} onChange={setSource}
-              options={['walk_in', 'phone', 'whatsapp', 'instagram'].map((k) => ({ value: k, label: SOURCE_LABEL[k] }))} /></div></div>
+          <div className="field"><span>{t('bookedVia')}</span>
+            <div className="scroll-x"><Segmented label={t('bookedVia')} value={source} onChange={setSource}
+              options={['walk_in', 'phone', 'whatsapp', 'instagram'].map((k) => ({ value: k, label: of('via', k) }))} /></div></div>
         )}
-        <Field label="Notes (optional)"><textarea className="input" rows={2} value={notes} onChange={(e) => setNotes(e.target.value)} placeholder="Preferences, allergies, colour formula…" /></Field>
-        {conflict && <Notice tone="warn">{errorMessage(save.error)}. Pick another time or stylist, or book it anyway if you're sure.</Notice>}
-        {save.error && !conflict && <Notice tone="bad">{errorMessage(save.error)}</Notice>}
-        {chosen.length > 0 && <div className="total-line"><span className="muted">{minutes} min</span><b className="num">{formatINR(total)}</b></div>}
+        <Field label={t('notes')}><textarea className="input" rows={2} value={notes} onChange={(e) => setNotes(e.target.value)} placeholder={t('notesHint')} /></Field>
+        {conflict && <Notice tone="warn">{t('pickAnother', w.problem(errorMessage(save.error)))}</Notice>}
+        {save.error && !conflict && <Notice tone="bad">{w.problem(errorMessage(save.error))}</Notice>}
+        {chosen.length > 0 && <div className="total-line"><span className="muted">{t('min', minutes)}</span><b className="num">{formatINR(total)}</b></div>}
         <div className="stack">
           <button className="btn primary block xl" disabled={save.isPending || !client || !serviceIds.length || !staff}>
-            {save.isPending ? <span className="spinner" /> : init.id ? 'Save changes' : 'Book appointment'}
+            {save.isPending ? <span className="spinner" /> : t(init.id ? 'saveChanges' : 'bookAppt')}
           </button>
-          {conflict && <button type="button" className="btn danger block" disabled={save.isPending} onClick={() => save.mutate(true)}>Book anyway</button>}
+          {conflict && <button type="button" className="btn danger block" disabled={save.isPending} onClick={() => save.mutate(true)}>{t('bookAnyway')}</button>}
         </div>
       </form>
     </Sheet>
@@ -236,6 +239,7 @@ export function AppointmentSheet({ init, onClose, onSaved }: { init: FormInit; o
 }
 
 function AppointmentDetail({ a, onClose, onEdit }: { a: Appointment; onClose: () => void; onEdit: () => void }) {
+  const { t, of, w } = useText();
   const { salon, can } = useSalon();
   const { team } = useCatalog();
   const refresh = useRefresh();
@@ -249,62 +253,62 @@ function AppointmentDetail({ a, onClose, onEdit }: { a: Appointment; onClose: ()
   const base = `/s/${salon.slug}`;
   const setStatus = useMutation({
     mutationFn: (p: { status: string; reason?: string }) => rpc('set_appointment_status', { p_salon: salon.id, p_appointment: a.id, p_status: p.status, p_reason: p.reason ?? null }),
-    onSuccess: async () => { await refresh('appointments', 'dashboard'); toast('Updated'); },
-    onError: (e) => toast(errorMessage(e), 'bad'),
+    onSuccess: async () => { await refresh('appointments', 'dashboard'); toast(t('updated')); },
+    onError: (e) => toast(w.problem(errorMessage(e)), 'bad'),
   });
 
   return (
-    <Sheet title="Appointment" onClose={onClose}>
+    <Sheet title={t('appointment')} onClose={onClose}>
       <div className="stack lg">
         <div className="detail-head">
           <span className="avatar" aria-hidden>{initials(a.clients?.full_name ?? '?')}</span>
           <div style={{ flex: 1, minWidth: 0 }}>
             <Link to={`${base}/clients/${a.client_id}`} style={{ textDecoration: 'none' }}><h2 style={{ fontSize: 'var(--t-lg)' }}>{a.clients?.full_name}</h2></Link>
-            <p className="muted" style={{ fontSize: 'var(--t-sm)' }}>{a.clients?.phone} · {a.clients?.visit_count ? `${a.clients.visit_count} visits` : 'New client'}</p>
+            <p className="muted" style={{ fontSize: 'var(--t-sm)' }}>{a.clients?.phone} · {w.visits(a.clients?.visit_count ?? 0)}</p>
           </div>
-          <a className="btn icon-btn" href={`tel:${a.clients?.phone}`} aria-label="Call"><Phone size={18} /></a>
+          <a className="btn icon-btn" href={`tel:${a.clients?.phone}`} aria-label={t('call')}><Phone size={18} /></a>
         </div>
-        <ul className="list grouped">
-          <li className="item" style={{ cursor: 'default' }}><span className="main-col"><span className="meta">When</span>
-            <span className="title">{formatDay(dateOf(a.start_at, salon.timezone))}, {formatTime(a.start_at, salon.timezone)} – {formatTime(a.end_at, salon.timezone)}</span></span></li>
-          <li className="item" style={{ cursor: 'default' }}><span className="main-col"><span className="meta">With</span>
+        <ul className="list grouped wrap">
+          <li className="item" style={{ cursor: 'default' }}><span className="main-col"><span className="meta">{t('when')}</span>
+            <span className="title">{formatDay(dateOf(a.start_at, salon.timezone), undefined, w.locale)}, {formatTime(a.start_at, salon.timezone)} – {formatTime(a.end_at, salon.timezone)}</span></span></li>
+          <li className="item" style={{ cursor: 'default' }}><span className="main-col"><span className="meta">{t('with')}</span>
             <span className="title" style={{ display: 'flex', alignItems: 'center', gap: 8 }}><span className="dot" style={{ background: s?.color }} />{s?.display_name}</span></span>
-            <span className="end-col"><StatusBadge status={a.status} /><span className="tag">{SOURCE_LABEL[a.source] ?? a.source}</span></span></li>
+            <span className="end-col"><StatusBadge status={a.status} label={of('s', a.status)} /><span className="tag">{of('via', a.source)}</span></span></li>
           {a.appointment_services.map((x) => (
             <li key={x.id} className="item" style={{ cursor: 'default', minHeight: 50 }}><span className="main-col"><span className="title">{x.name}</span></span>
-              <span className="muted num">{x.duration_min} min</span><b className="num" style={{ width: 84, textAlign: 'right' }}>{formatINR(x.price_paise)}</b></li>
+              <span className="muted num">{t('min', x.duration_min)}</span><b className="num" style={{ minWidth: 84, textAlign: 'right' }}>{formatINR(x.price_paise)}</b></li>
           ))}
-          <li className="item" style={{ cursor: 'default', minHeight: 50 }}><span className="main-col"><span className="title">Estimated total</span></span><b className="num">{formatINR(total)}</b></li>
+          <li className="item" style={{ cursor: 'default', minHeight: 50 }}><span className="main-col"><span className="title">{t('estimated')}</span></span><b className="num">{formatINR(total)}</b></li>
         </ul>
         {(a.notes || a.clients?.notes) && (
-          <Notice tone="info">{a.notes && <div><b>Booking note:</b> {a.notes}</div>}{a.clients?.notes && <div><b>Client note:</b> {a.clients.notes}</div>}</Notice>
+          <Notice tone="info">{a.notes && <div><b>{t('bookingNote')}</b> {a.notes}</div>}{a.clients?.notes && <div><b>{t('clientNote')}</b> {a.clients.notes}</div>}</Notice>
         )}
-        {a.cancel_reason && <p className="muted">Reason: {a.cancel_reason}</p>}
+        {a.cancel_reason && <p className="muted">{t('reasonIs', a.cancel_reason)}</p>}
 
         {isOpen && canEdit && (
           <div className="row">
-            {a.status === 'booked' && <button className="btn" disabled={setStatus.isPending} onClick={() => setStatus.mutate({ status: 'confirmed' })}>Confirm</button>}
-            {['booked', 'confirmed'].includes(a.status) && <button className="btn" disabled={setStatus.isPending} onClick={() => setStatus.mutate({ status: 'arrived' })}>Mark arrived</button>}
-            {a.status === 'arrived' && <button className="btn" disabled={setStatus.isPending} onClick={() => setStatus.mutate({ status: 'in_service' })}>Start service</button>}
-            <button className="btn" onClick={onEdit}><Pencil size={16} /> Reschedule</button>
-            {a.clients?.phone && <WhatsAppButton phone={a.clients.phone} kind="reminder" label="Reminder"
+            {a.status === 'booked' && <button className="btn" disabled={setStatus.isPending} onClick={() => setStatus.mutate({ status: 'confirmed' })}>{t('confirm')}</button>}
+            {['booked', 'confirmed'].includes(a.status) && <button className="btn" disabled={setStatus.isPending} onClick={() => setStatus.mutate({ status: 'arrived' })}>{t('markArrived')}</button>}
+            {a.status === 'arrived' && <button className="btn" disabled={setStatus.isPending} onClick={() => setStatus.mutate({ status: 'in_service' })}>{t('startService')}</button>}
+            <button className="btn" onClick={onEdit}><Pencil size={16} /> {t('reschedule')}</button>
+            {a.clients?.phone && <WhatsAppButton phone={a.clients.phone} kind="reminder" label={t('reminder')}
               facts={{ name: a.clients.full_name, start: a.start_at, services: a.appointment_services.map((x) => x.name).join(', ') }} />}
           </div>
         )}
         {isOpen && can('billing.create') && (
-          <button className="btn primary block xl" onClick={() => navigate(`${base}/sales/new?appt=${a.id}`)}><ReceiptIndianRupee size={18} /> Checkout</button>
+          <button className="btn primary block xl" onClick={() => navigate(`${base}/sales/new?appt=${a.id}`)}><ReceiptIndianRupee size={18} /> {t('checkout')}</button>
         )}
-        {a.invoice_id && <Link className="btn block" to={`${base}/sales/${a.invoice_id}`}><ReceiptIndianRupee size={18} /> View bill</Link>}
+        {a.invoice_id && <Link className="btn block" to={`${base}/sales/${a.invoice_id}`}><ReceiptIndianRupee size={18} /> {t('viewBill')}</Link>}
         {isOpen && canEdit && (
           <div className="row">
-            <button className="btn ghost small" onClick={() => setClosing('no_show')}>Mark no-show</button>
-            <button className="btn danger small" onClick={() => setClosing('cancelled')}>Cancel appointment</button>
+            <button className="btn ghost small" onClick={() => setClosing('no_show')}>{t('noShow')}</button>
+            <button className="btn danger small" onClick={() => setClosing('cancelled')}>{t('cancel')}</button>
           </div>
         )}
       </div>
-      {closing && <ReasonSheet title={closing === 'cancelled' ? 'Cancel appointment' : 'Mark as no-show'} required={false}
-        warning={closing === 'cancelled' ? 'The slot opens up for other bookings.' : 'The client did not come. This is kept on their history.'}
-        confirmLabel={closing === 'cancelled' ? 'Cancel appointment' : 'Mark no-show'} onClose={() => setClosing(null)}
+      {closing && <ReasonSheet title={t(closing === 'cancelled' ? 'cancel' : 'noShowTitle')} required={false}
+        warning={t(closing === 'cancelled' ? 'cancelWarn' : 'noShowWarn')}
+        confirmLabel={t(closing === 'cancelled' ? 'cancel' : 'noShow')} onClose={() => setClosing(null)}
         onConfirm={(reason) => setStatus.mutateAsync({ status: closing, reason })} />}
     </Sheet>
   );
@@ -313,6 +317,7 @@ function AppointmentDetail({ a, onClose, onEdit }: { a: Appointment; onClose: ()
 /** Staff leave and salon holidays. Blocks the time on the calendar and online. */
 function LeaveSheet({ date, onClose }: { date: string; onClose: () => void }) {
   const { salon, me } = useSalon();
+  const { t, w } = useText();
   const { activeTeam, staffName } = useCatalog();
   const refresh = useRefresh();
   const toast = useToast();
@@ -342,46 +347,47 @@ function LeaveSheet({ date, onClose }: { date: string; onClose: () => void }) {
     }),
     onSuccess: async (r) => {
       await refresh('time-off');
-      if (r.clashes) toast(`Leave added. ${r.clashes} existing booking${r.clashes === 1 ? '' : 's'} in this time still need moving.`, 'bad');
-      else toast('Leave added');
+      if (r.clashes) toast(t(r.clashes === 1 ? 'clash1' : 'clashes', r.clashes), 'bad');
+      else toast(t('leaveAdded'));
       onClose();
     },
   });
   const remove = useMutation({
     mutationFn: (id: string) => rpc('remove_time_off', { p_salon: salon.id, p_id: id }),
-    onSuccess: async () => { await refresh('time-off'); toast('Leave removed'); },
-    onError: (e) => toast(errorMessage(e), 'bad'),
+    onSuccess: async () => { await refresh('time-off'); toast(t('leaveRemoved')); },
+    onError: (e) => toast(w.problem(errorMessage(e)), 'bad'),
   });
+  const day = (d: string) => formatDay(d, undefined, w.locale);
   const span = (o: TimeOff) => {
     const a = dateOf(o.start_at, tz), last = dateOf(new Date(Date.parse(o.end_at) - 1000), tz);
     const whole = minutesOfDay(o.start_at, tz) === 0 && minutesOfDay(o.end_at, tz) === 0;
-    if (!whole) return `${formatDay(a)}, ${formatTime(o.start_at, tz)} – ${formatTime(o.end_at, tz)}`;
-    return a === last ? formatDay(a) : `${formatDay(a)} – ${formatDay(last)}`;
+    if (!whole) return `${day(a)}, ${formatTime(o.start_at, tz)} – ${formatTime(o.end_at, tz)}`;
+    return a === last ? day(a) : `${day(a)} – ${day(last)}`;
   };
   return (
-    <Sheet title="Leave and holidays" onClose={onClose}>
+    <Sheet title={t('leaveTitle')} onClose={onClose}>
       <form className="stack lg" onSubmit={(e) => { e.preventDefault(); add.mutate(); }}>
-        <Field label="Who"><select className="input" value={who} onChange={(e) => setWho(e.target.value)}>
+        <Field label={t('who')}><select className="input" value={who} onChange={(e) => setWho(e.target.value)}>
           {people.map((s) => <option key={s.id} value={s.id}>{s.display_name}</option>)}
-          {boss && <option value="salon">Whole salon (closed)</option>}</select></Field>
-        <Segmented label="Length" value={allDay ? 'days' : 'hours'} onChange={(v) => setAllDay(v === 'days')}
-          options={[{ value: 'days', label: 'Full days' }, { value: 'hours', label: 'Some hours' }]} />
+          {boss && <option value="salon">{t('wholeSalon')}</option>}</select></Field>
+        <Segmented label={t('length')} value={allDay ? 'days' : 'hours'} onChange={(v) => setAllDay(v === 'days')}
+          options={[{ value: 'days', label: t('fullDays') }, { value: 'hours', label: t('someHours') }]} />
         <div className="grid-2">
-          <Field label={allDay ? 'From' : 'Date'}><input className="input" type="date" value={from} onChange={(e) => { setFrom(e.target.value); if (to < e.target.value) setTo(e.target.value); }} /></Field>
-          {allDay && <Field label="To"><input className="input" type="date" min={from} value={to} onChange={(e) => setTo(e.target.value)} /></Field>}
+          <Field label={t(allDay ? 'from' : 'date')}><input className="input" type="date" value={from} onChange={(e) => { setFrom(e.target.value); if (to < e.target.value) setTo(e.target.value); }} /></Field>
+          {allDay && <Field label={t('to')}><input className="input" type="date" min={from} value={to} onChange={(e) => setTo(e.target.value)} /></Field>}
         </div>
         {!allDay && <div className="grid-2">
-          <Field label="Starts"><input className="input" type="time" value={start} onChange={(e) => setStart(e.target.value)} /></Field>
-          <Field label="Ends"><input className="input" type="time" value={end} onChange={(e) => setEnd(e.target.value)} /></Field></div>}
-        <Field label="Reason (optional)"><input className="input" maxLength={120} value={reason} onChange={(e) => setReason(e.target.value)} /></Field>
-        {add.error && <Notice tone="bad">{errorMessage(add.error)}</Notice>}
-        <button className="btn primary block xl" disabled={add.isPending || !who || !from || !to}>Add leave</button>
-        {!!upcoming.data?.length && <ul className="list grouped">{upcoming.data.map((o) => (
+          <Field label={t('starts')}><input className="input" type="time" value={start} onChange={(e) => setStart(e.target.value)} /></Field>
+          <Field label={t('ends')}><input className="input" type="time" value={end} onChange={(e) => setEnd(e.target.value)} /></Field></div>}
+        <Field label={t('reasonOptional')}><input className="input" maxLength={120} value={reason} onChange={(e) => setReason(e.target.value)} /></Field>
+        {add.error && <Notice tone="bad">{w.problem(errorMessage(add.error))}</Notice>}
+        <button className="btn primary block xl" disabled={add.isPending || !who || !from || !to}>{t('addLeave')}</button>
+        {!!upcoming.data?.length && <ul className="list grouped wrap">{upcoming.data.map((o) => (
           <li key={o.id} className="item" style={{ cursor: 'default' }}>
-            <span className="main-col"><span className="title">{o.staff_id ? staffName(o.staff_id) : 'Salon closed'}</span>
+            <span className="main-col"><span className="title">{o.staff_id ? staffName(o.staff_id) : t('closedDay')}</span>
               <span className="meta"><span>{span(o)}</span>{o.reason && <span>{o.reason}</span>}</span></span>
             {(boss || (o.staff_id && (me.role !== 'stylist' || o.staff_id === me.id))) &&
-              <button type="button" className="btn small ghost" disabled={remove.isPending} onClick={() => remove.mutate(o.id)}>Remove</button>}
+              <button type="button" className="btn small ghost" disabled={remove.isPending} onClick={() => remove.mutate(o.id)}>{t('remove')}</button>}
           </li>))}</ul>}
       </form>
     </Sheet>

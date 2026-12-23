@@ -5,8 +5,8 @@ import { useCatalog, useSalon } from '../../app/salon';
 import { Loading, Notice, initials } from '../../components/ui';
 import { errorMessage } from '../../lib/errors';
 import type { Role, Staff } from '../../lib/types';
-import { canMakeLogin, COLORS, LoginDetails, useLoginRoom, useSaveStaff, useStaffLogin, type Made } from '../team/staff';
-import { Step } from './parts';
+import { canMakeLogin, COLORS, LoginDetails, Username, useLoginRoom, useSaveStaff, useStaffLogin, type Made } from '../team/staff';
+import { Problem, Step } from './parts';
 import { useWords } from './words';
 
 type At = { on: 'list' } | { on: 'add' } | { on: 'person'; id: string; problem?: string } | { on: 'login'; made: Made };
@@ -20,7 +20,7 @@ export function EasyTeam() {
   const list = () => setAt({ on: 'list' });
   useEffect(() => { window.scrollTo(0, 0); }, [at]); // a new screen starts at its heading
   if (loading) return <Loading rows={5} />;
-  if (error) return <Notice tone="bad">{errorMessage(error)}</Notice>;
+  if (error) return <Notice tone="bad">{w.problem(errorMessage(error))}</Notice>;
   if (at.on === 'add') return <AddStaff onBack={list} onMade={(made) => setAt({ on: 'login', made })} onSaved={(id, problem) => (problem ? setAt({ on: 'person', id, problem }) : list())} />;
   if (at.on === 'login') return (
     <div className="ez ez-quiet">
@@ -83,13 +83,13 @@ function AddStaff({ onBack, onMade, onSaved }: { onBack: () => void; onMade: (m:
     </Step>);
   return (
     <Step n={3} of={3} title={w.staffRole} onBack={() => setN(2)} foot={<div className="stack">
+      {save.error && <Problem>{w.problem(errorMessage(save.error))}</Problem>}
       {!room.full && <button type="button" className="btn primary block ez-go" disabled={save.isPending} onClick={() => go(true)}>{save.isPending ? w.wait : w.saveLogin}</button>}
       <button type="button" className={`btn block ${room.full ? 'primary ez-go' : 'ghost'}`} disabled={save.isPending} onClick={() => go(false)}>{w.saveNoLogin}</button>
     </div>}>
       <div className="ez-list">{ROLES.map((r) => (
         <button key={r} type="button" className="ez-row" aria-pressed={role === r} onClick={() => setRole(r)}><span><b>{roles[r][0]}</b><small className="muted">{roles[r][1]}</small></span></button>))}</div>
       {room.full && <Notice>{w.loginsFull(room.limit!)}</Notice>}
-      {save.error && <Notice tone="bad">{w.problem(errorMessage(save.error))}</Notice>}
     </Step>);
 }
 
@@ -109,9 +109,9 @@ function Person({ s, problem, onBack, onMade }: { s: Staff; problem?: string; on
       <div className="ez-top"><button type="button" className="btn" onClick={onBack}><ArrowLeft size={22} /> {w.back}</button></div>
       <h1>{s.display_name}</h1>
       <p className="muted">{[roles[s.role][0], s.phone].filter(Boolean).join(', ')}</p>
-      {s.username && <dl className="cred"><div><dt>{w.username}</dt><dd>{s.username}</dd></div></dl>}
-      {problem && !login.isPending && !login.error && <Notice tone="bad">{w.savedNoLogin} {w.problem(problem)}</Notice>}
-      {(login.error || save.error) && <Notice tone="bad">{w.problem(errorMessage(login.error ?? save.error))}</Notice>}
+      {s.username && <dl className="cred"><div><dt>{w.username}</dt><dd><Username value={s.username} /></dd></div></dl>}
+      {problem && !login.isPending && !login.error && <Problem>{w.savedNoLogin(problem)}</Problem>}
+      {(login.error || save.error) && <Problem>{w.problem(errorMessage(login.error ?? save.error))}</Problem>}
       {asking ? (
         <div className="stack">
           <Notice tone="warn">{w.turnOffAsk(s.display_name)}</Notice>

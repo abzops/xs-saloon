@@ -4,6 +4,7 @@ import { useMutation } from '@tanstack/react-query';
 import { MessageCircle, Plus, Search } from 'lucide-react';
 import { useDeferredValue, useEffect, useState } from 'react';
 import { useCatalog, useSalon } from '../app/salon';
+import { useText } from '../features/easy/text';
 import { formatDay, formatTime } from '../lib/dates';
 import { errorMessage } from '../lib/errors';
 import { formatINR } from '../lib/money';
@@ -33,6 +34,7 @@ export function useClientSearch(q: string) {
 /** Find a client by name or phone, or add a new one inline. */
 export function ClientPicker({ value, onChange }: { value: ClientLite | null; onChange: (c: ClientLite | null) => void }) {
   const { salon, can } = useSalon();
+  const { t, w } = useText();
   const [term, setTerm] = useState('');
   const q = useDeferredValue(term.trim());
   const { results } = useClientSearch(q);
@@ -56,9 +58,9 @@ export function ClientPicker({ value, onChange }: { value: ClientLite | null; on
         <span className="avatar" aria-hidden>{initials(value.full_name)}</span>
         <span style={{ flex: 1, minWidth: 0, display: 'grid' }}>
           <b>{value.full_name}</b>
-          <span className="muted" style={{ fontSize: 'var(--t-sm)' }}>{value.phone} · {value.visit_count ? `${value.visit_count} visits` : 'New client'}</span>
+          <span className="muted" style={{ fontSize: 'var(--t-sm)' }}>{value.phone} · {w.visits(value.visit_count)}</span>
         </span>
-        <button type="button" className="btn small ghost" onClick={() => onChange(null)}>Change</button>
+        <button type="button" className="btn small ghost" onClick={() => onChange(null)}>{t('change')}</button>
       </div>
     );
   }
@@ -66,13 +68,13 @@ export function ClientPicker({ value, onChange }: { value: ClientLite | null; on
     return (
       <div className="stack">
         <div className="grid-2">
-          <input className="input" placeholder="Full name" value={name} onChange={(e) => setName(e.target.value)} autoFocus />
-          <input className="input" placeholder="Phone" inputMode="tel" value={phone} onChange={(e) => setPhone(e.target.value)} />
+          <input className="input" placeholder={t('fullName')} aria-label={t('fullName')} value={name} onChange={(e) => setName(e.target.value)} autoFocus />
+          <input className="input" placeholder={t('phone')} aria-label={t('phone')} inputMode="tel" value={phone} onChange={(e) => setPhone(e.target.value)} />
         </div>
-        {add.error && <Notice tone="bad">{errorMessage(add.error)}</Notice>}
+        {add.error && <Notice tone="bad">{w.problem(errorMessage(add.error))}</Notice>}
         <div className="row">
-          <button type="button" className="btn primary small" disabled={add.isPending || !name.trim() || phone.replace(/\D/g, '').length < 10} onClick={() => add.mutate()}>Add client</button>
-          <button type="button" className="btn ghost small" onClick={() => setAdding(false)}>Cancel</button>
+          <button type="button" className="btn primary small" disabled={add.isPending || !name.trim() || phone.replace(/\D/g, '').length < 10} onClick={() => add.mutate()}>{t('addClient')}</button>
+          <button type="button" className="btn ghost small" onClick={() => setAdding(false)}>{t('cancelAdd')}</button>
         </div>
       </div>
     );
@@ -81,7 +83,7 @@ export function ClientPicker({ value, onChange }: { value: ClientLite | null; on
     <div className="picker">
       <div className="search">
         <Search size={18} />
-        <input className="input" type="search" placeholder="Search name or phone" value={term} aria-label="Search clients"
+        <input className="input" type="search" placeholder={t('searchClient')} value={term} aria-label={t('searchClients')}
           onChange={(e) => { setTerm(e.target.value); setOpen(true); }} onFocus={() => setOpen(true)} onBlur={() => setTimeout(() => setOpen(false), 160)} />
       </div>
       {open && (q || results.length > 0) && (
@@ -89,7 +91,7 @@ export function ClientPicker({ value, onChange }: { value: ClientLite | null; on
           {results.map((c) => (
             <button type="button" key={c.id} className="item" onMouseDown={(e) => e.preventDefault()} onClick={() => { onChange(c); setTerm(''); setOpen(false); }}>
               <span className="avatar" aria-hidden>{initials(c.full_name)}</span>
-              <span className="main-col"><span className="title">{c.full_name}</span><span className="meta"><span>{c.phone}</span><span>{c.visit_count} visits</span></span></span>
+              <span className="main-col"><span className="title">{c.full_name}</span><span className="meta"><span>{c.phone}</span><span>{w.visits(c.visit_count)}</span></span></span>
             </button>
           ))}
           {can('clients.manage') && (
@@ -98,7 +100,7 @@ export function ClientPicker({ value, onChange }: { value: ClientLite | null; on
               if (term.replace(/\D/g, '').length >= 6) setPhone(term); else setName(term);
             }}>
               <span className="avatar" aria-hidden><Plus size={18} /></span>
-              <span className="main-col"><span className="title">Add new client{term.trim() ? ` “${term.trim()}”` : ''}</span></span>
+              <span className="main-col"><span className="title">{t('addNewClient')}{term.trim() ? ` “${term.trim()}”` : ''}</span></span>
             </button>
           )}
         </div>
@@ -110,14 +112,15 @@ export function ClientPicker({ value, onChange }: { value: ClientLite | null; on
 /** Tick one or more services, grouped by category. */
 export function ServicePicker({ value, onChange }: { value: string[]; onChange: (ids: string[]) => void }) {
   const { activeServices, categories } = useCatalog();
+  const { t } = useText();
   const [term, setTerm] = useState('');
   const sel = new Set(value);
   const list = activeServices.filter((s) => !term || s.name.toLowerCase().includes(term.toLowerCase()));
-  const groups = [...categories, { id: null as string | null, name: 'Other' }]
+  const groups = [...categories, { id: null as string | null, name: t('otherCat') }]
     .map((c) => ({ c, items: list.filter((s) => (s.category_id ?? null) === c.id) })).filter((g) => g.items.length);
   return (
     <div className="stack">
-      <div className="search"><Search size={18} /><input className="input" placeholder="Search services" value={term} onChange={(e) => setTerm(e.target.value)} /></div>
+      <div className="search"><Search size={18} /><input className="input" placeholder={t('searchServices')} value={term} onChange={(e) => setTerm(e.target.value)} /></div>
       <div className="svc-pick">
         {groups.map((g) => (
           <div key={g.c.id ?? 'other'}>
@@ -126,13 +129,13 @@ export function ServicePicker({ value, onChange }: { value: string[]; onChange: 
               <label key={s.id} className="check-row">
                 <input type="checkbox" checked={sel.has(s.id)} onChange={() => onChange(sel.has(s.id) ? value.filter((x) => x !== s.id) : [...value, s.id])} />
                 <span className="grow">{s.name}</span>
-                <span className="muted num" style={{ fontSize: 'var(--t-sm)' }}>{s.duration_min} min</span>
+                <span className="muted num" style={{ fontSize: 'var(--t-sm)' }}>{t('min', s.duration_min)}</span>
                 <span className="num" style={{ width: 76, textAlign: 'right', fontWeight: 600 }}>{formatINR(s.price_paise)}</span>
               </label>
             ))}
           </div>
         ))}
-        {!groups.length && <p className="muted" style={{ padding: 14 }}>No services found.</p>}
+        {!groups.length && <p className="muted" style={{ padding: 14 }}>{t('noServices')}</p>}
       </div>
     </div>
   );
@@ -142,16 +145,17 @@ export function ServicePicker({ value, onChange }: { value: string[]; onChange: 
 export function ReasonSheet({ title, warning, confirmLabel, required = true, onClose, onConfirm }: {
   title: string; warning: string; confirmLabel: string; required?: boolean; onClose: () => void; onConfirm: (reason: string) => Promise<unknown>;
 }) {
+  const { t, w } = useText();
   const [reason, setReason] = useState('');
   const run = useMutation({ mutationFn: () => onConfirm(reason.trim()), onSuccess: onClose });
   return (
     <Sheet title={title} onClose={onClose}>
       <form className="stack lg" onSubmit={(e) => { e.preventDefault(); if (!required || reason.trim()) run.mutate(); }}>
         <Notice tone="warn">{warning}</Notice>
-        <Field label={required ? 'Reason (required)' : 'Reason (optional)'}>
+        <Field label={t(required ? 'reasonRequired' : 'reasonOptional')}>
           <input className="input" value={reason} onChange={(e) => setReason(e.target.value)} />
         </Field>
-        {run.error && <Notice tone="bad">{errorMessage(run.error)}</Notice>}
+        {run.error && <Notice tone="bad">{w.problem(errorMessage(run.error))}</Notice>}
         <button className="btn danger block" disabled={(required && !reason.trim()) || run.isPending}>{confirmLabel}</button>
       </form>
     </Sheet>
@@ -211,6 +215,7 @@ export function WhatsAppButton({ phone, kind, facts, label = 'WhatsApp', small =
 
 function WhatsAppSheet({ phone, kind, facts, onClose }: { phone: string; kind: WaKind; facts: WaFacts; onClose: () => void }) {
   const { salon } = useSalon();
+  const { t } = useText();
   const [lang, setLangState] = useState<Lang>(readLang);
   const [text, setText] = useState(() => waText(kind, lang, facts, salon.name, salon.timezone));
   const setLang = (l: Lang) => {
@@ -219,15 +224,15 @@ function WhatsAppSheet({ phone, kind, facts, onClose }: { phone: string; kind: W
     try { localStorage.setItem(LANG_KEY, l); } catch { /* private mode */ }
   };
   return (
-    <Sheet title={`Message ${facts.name}`} onClose={onClose}>
+    <Sheet title={t('messageTo', facts.name)} onClose={onClose}>
       <div className="stack lg">
-        <Segmented label="Language" value={lang} onChange={setLang} options={[{ value: 'en', label: 'English' }, { value: 'ml', label: 'മലയാളം' }]} />
-        <label className="field"><span>Message</span>
+        <Segmented label={t('language')} value={lang} onChange={setLang} options={[{ value: 'en', label: 'English' }, { value: 'ml', label: 'മലയാളം' }]} />
+        <label className="field"><span>{t('message')}</span>
           <textarea className="input" rows={5} value={text} onChange={(e) => setText(e.target.value)} />
         </label>
-        <p className="muted" style={{ margin: 0 }}>Opens WhatsApp with this message to {phone}. You press send there.</p>
+        <p className="muted" style={{ margin: 0 }}>{t('opensWa', phone)}</p>
         <a className="btn primary block xl wa" href={waLink(phone, text)} target="_blank" rel="noopener noreferrer" onClick={() => setTimeout(onClose, 300)}>
-          <MessageCircle size={18} aria-hidden /> Open WhatsApp
+          <MessageCircle size={18} aria-hidden /> {t('openWa')}
         </a>
       </div>
     </Sheet>

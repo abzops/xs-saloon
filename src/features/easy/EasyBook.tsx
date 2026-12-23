@@ -10,7 +10,7 @@ import { errorMessage } from '../../lib/errors';
 import { formatINR } from '../../lib/money';
 import { freeTimes } from '../../lib/slots';
 import { rpc, supabase } from '../../lib/supabase';
-import { ClientStep, PersonStep, ServiceStep, Step } from './parts';
+import { ClientStep, PersonStep, Problem, ServiceStep, Step } from './parts';
 import { useWords } from './words';
 
 const toMin = (t: string) => { const [h, m] = t.split(':').map(Number); return h * 60 + m; };
@@ -84,15 +84,15 @@ export function EasyBook({ onClose, startDate }: { onClose: () => void; startDat
 
   const parts: [string, number[]][] = [[w.morning, times.filter((m) => m < 720)], [w.afternoon, times.filter((m) => m >= 720 && m < 1020)], [w.evening, times.filter((m) => m >= 1020)]];
   return (
-    <Step n={4} of={4} title={w.when} onBack={back} foot={
-      <button type="button" className="btn primary block ez-go" disabled={time === null || save.isPending} onClick={() => save.mutate()}>
-        {save.isPending ? <span className="spinner" /> : <>{w.bookIt}{time !== null && <span className="num">{dayName(date)}, {time12(hhmm(time))}</span>}</>}</button>}>
+    <Step n={4} of={4} title={w.when} onBack={back} foot={<div className="stack">
+      {save.error && <Problem tone="warn">{w.problem(errorMessage(save.error))}</Problem>}
+      <button type="button" className="btn primary block ez-go ez-two" disabled={time === null || save.isPending} onClick={() => save.mutate()}>
+        {save.isPending ? <span className="spinner" /> : <><span>{w.bookIt}</span>{time !== null && <span className="num">{dayName(date)}, {time12(hhmm(time))}</span>}</>}</button></div>}>
       <p className="ez-for"><b>{client?.full_name}</b> {person?.display_name}</p>
       <div className="ez-days">{Array.from({ length: 7 }, (_, i) => addDays(today, i)).map((d) => (
         <button key={d} type="button" aria-pressed={date === d} onClick={() => { setDate(d); setTime(null); }}>{dayName(d)}</button>))}</div>
       <label className="field"><span>{w.otherDay}</span><input className="input" type="date" min={today} value={date} onChange={(e) => { if (e.target.value) { setDate(e.target.value); setTime(null); } }} /></label>
-      {save.error && <Notice tone="warn">{errorMessage(save.error)}</Notice>}
-      {busy.error ? <Notice tone="bad">{errorMessage(busy.error)}</Notice> : busy.isPending ? <Loading rows={2} /> : !times.length ? <Notice tone="info">{w.noTimes}</Notice>
+      {busy.error ? <Notice tone="bad">{w.problem(errorMessage(busy.error))}</Notice> : busy.isPending ? <Loading rows={2} /> : !times.length ? <Notice tone="info">{w.noTimes}</Notice>
         : parts.filter(([, l]) => l.length).map(([label, l]) => (
           <div key={label} className="stack"><h2>{label}</h2>
             <div className="ez-times">{l.map((m) => <button key={m} type="button" aria-pressed={time === m} onClick={() => setTime(m)}>{time12(hhmm(m))}</button>)}</div></div>))}

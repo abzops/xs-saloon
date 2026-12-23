@@ -11,7 +11,7 @@ import { errorMessage } from '../../lib/errors';
 import { formatINR, parseINR } from '../../lib/money';
 import { newKey, rpc, supabase } from '../../lib/supabase';
 import type { Appointment } from '../../lib/types';
-import { ClientStep, PersonStep, ServiceStep, Step } from './parts';
+import { ClientStep, PersonStep, Problem, ServiceStep, Step } from './parts';
 import { useWords } from './words';
 
 type How = 'cash' | 'upi' | 'card' | 'later';
@@ -85,7 +85,7 @@ export function EasyBill() {
   };
 
   if ((apptId && appt.isPending) || (forClient && preset.isPending && !apptId)) return <Loading rows={5} />;
-  if (appt.error) return <Notice tone="bad">{errorMessage(appt.error)}</Notice>;
+  if (appt.error) return <Notice tone="bad">{w.problem(errorMessage(appt.error))}</Notice>;
 
   if (step === 4) return (
     <div className="ez ez-done">
@@ -117,22 +117,22 @@ export function EasyBill() {
   }
   const options: [How, string, typeof Banknote][] = [['cash', w.cash, Banknote], ['upi', w.upi, QrCode], ['card', w.card, CreditCard], ['later', w.later, Clock]];
   return (
-    <Step n={3} of={3} title={w.pay} onBack={() => setStep(2)} foot={
+    <Step n={3} of={3} title={w.pay} onBack={() => setStep(2)} foot={<div className="stack">
+      {how === 'later' && !client && <Problem tone="warn">{w.laterNeeds}</Problem>}
+      {save.error && <Problem>{w.problem(errorMessage(save.error))}</Problem>}
       <button type="button" className="btn primary block ez-go" disabled={!how || badDiscount || save.isPending || (how === 'later' && !client)} onClick={() => save.mutate()}>
-        {save.isPending ? <span className="spinner" /> : w.saveBill}</button>}>
+        {save.isPending ? <span className="spinner" /> : w.saveBill}</button></div>}>
       <div className="card stack">
         {lines.map((l) => <div key={l.id} className="total-line"><span>{l.name}</span><span className="num">{formatINR(l.price)}</span></div>)}
-        {t.disc > 0 && <div className="total-line"><span>{w.discount}</span><span className="num">−{formatINR(t.disc)}</span></div>}
+        {t.disc > 0 && <div className="total-line"><span>{w.discountLine}</span><span className="num">−{formatINR(t.disc)}</span></div>}
         {t.byRate.map((r) => <div key={r.rate_bp} className="total-line muted"><span>GST {r.rate_bp / 100}%{salon.prices_include_tax ? ` (${w.included})` : ''}</span><span className="num">{formatINR(r.tax)}</span></div>)}
         <div className="total-line ez-total"><span>{w.total}</span><span className="num">{formatINR(t.due)}</span></div>
       </div>
       <div className="ez-people" role="group" aria-label={w.pay}>{options.map(([k, label, Icon]) => (
         <button key={k} type="button" className="ez-row" aria-pressed={how === k} onClick={() => setHow(k)}><span className="avatar" aria-hidden><Icon size={24} /></span><b>{label}</b></button>))}</div>
       {how === 'upi' && salon.upi_id && t.due > 0 && !badDiscount && <UpiQr vpa={salon.upi_id} name={salon.name} paise={t.due} note={`${salon.name} bill`} />}
-      {how === 'later' && !client && <Notice tone="warn">{w.laterNeeds}</Notice>}
       {showDiscount ? <label className="field"><span>{w.discountAmount}</span><input className="input num" inputMode="decimal" value={discount} onChange={(e) => setDiscount(e.target.value)} aria-invalid={badDiscount} autoFocus /></label>
         : <button type="button" className="btn ghost block" onClick={() => setShowDiscount(true)}>{w.discount}</button>}
-      {save.error && <Notice tone="bad">{errorMessage(save.error)}</Notice>}
       <Link className="btn ghost block" to={`${base}/sales/new?full=1${apptId ? `&appt=${apptId}` : client ? `&client=${client.id}` : ''}`}>{w.options}</Link>
     </Step>
   );

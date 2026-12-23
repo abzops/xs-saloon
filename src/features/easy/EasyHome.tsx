@@ -32,7 +32,7 @@ export function EasyHome() {
     },
   });
   if (summary.isPending) return <Loading rows={6} />;
-  if (summary.error) return <Notice tone="bad">{errorMessage(summary.error)}</Notice>;
+  if (summary.error) return <Notice tone="bad">{w.problem(errorMessage(summary.error))}</Notice>;
   const s = summary.data;
   return (
     <div className="ez ez-home">

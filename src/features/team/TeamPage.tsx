@@ -6,6 +6,7 @@ import { Empty, Field, Loading, Notice, Sheet, initials, useToast } from '../../
 import { time12 } from '../../lib/dates';
 import { errorMessage } from '../../lib/errors';
 import { ROLE_LABEL, type Role, type Staff } from '../../lib/types';
+import { useWords } from '../easy/words';
 import { canMakeLogin, COLORS, LoginDetails, useLoginRoom, useSaveStaff, useStaffLogin, type Made } from './staff';
 
 const DAYS = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
@@ -39,7 +40,7 @@ export function TeamPage() {
         <ul className="list card flush">
           {list.map((s) => (
             <li key={s.id}>
-              <button className="item" disabled={!manage} onClick={() => setEditing(s)} style={s.status !== 'active' ? { opacity: 0.55 } : undefined}>
+              <button className="item roomy" disabled={!manage} onClick={() => setEditing(s)} style={s.status !== 'active' ? { opacity: 0.55 } : undefined}>
                 <span className="avatar" aria-hidden style={{ boxShadow: `inset 0 0 0 2px ${s.color}` }}>{initials(s.display_name)}</span>
                 <span className="main-col">
                   <span className="title">{s.display_name}{s.id === me.id && <span className="muted"> (you)</span>}</span>
@@ -66,6 +67,7 @@ export function TeamPage() {
 }
 
 function StaffSheet({ s, onClose, onMade }: { s: Partial<Staff>; onClose: () => void; onMade: (m: Made) => void }) {
+  const w = useWords('en'); // this page is only in English
   const { me } = useSalon();
   const { team } = useCatalog();
   const toast = useToast();
@@ -86,7 +88,7 @@ function StaffSheet({ s, onClose, onMade }: { s: Partial<Staff>; onClose: () => 
     bookable: f.bookable, work_days: f.work_days, work_start: f.work_start, work_end: f.work_end } }, {
     onSuccess: (r) => {
       if (r.made) return onMade(r.made);
-      if (r.loginError) toast(`Saved, but the login was not made. ${r.loginError}`, 'bad'); else toast('Team updated');
+      if (r.loginError) toast(w.savedNoLogin(r.loginError), 'bad'); else toast('Team updated');
       onClose();
     } });
   const toggle = (d: number) => setF({ ...f, work_days: f.work_days.includes(d) ? f.work_days.filter((x) => x !== d) : [...f.work_days, d].sort() });

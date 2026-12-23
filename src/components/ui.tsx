@@ -240,9 +240,9 @@ const STATUS: Record<string, { label: string; tone: string }> = {
   void: { label: 'Void', tone: 'neutral' },
 };
 
-export function StatusBadge({ status }: { status: string }) {
+export function StatusBadge({ status, label }: { status: string; label?: string }) {
   const s = STATUS[status] ?? { label: status, tone: 'neutral' };
-  return <span className={`badge ${s.tone}`}>{s.label}</span>;
+  return <span className={`badge ${s.tone}`}>{label ?? s.label}</span>;
 }
 
 export function Notice({ tone = 'info', children }: { tone?: 'info' | 'warn' | 'bad' | 'ok'; children: ReactNode }) {

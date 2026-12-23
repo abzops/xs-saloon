@@ -28,6 +28,13 @@ export function Step({ n, of, title, onBack, children, foot }: { n: number; of: 
   );
 }
 
+/** A message that must not be missed: if it is out of sight, the page moves to it. Put it next to the button it is about. */
+export function Problem({ tone = 'bad', children }: { tone?: 'bad' | 'warn'; children: ReactNode }) {
+  const at = useRef<HTMLDivElement>(null);
+  useEffect(() => { at.current?.scrollIntoView({ block: 'nearest' }); }, []);
+  return <div ref={at} className="ez-problem"><Notice tone={tone}>{children}</Notice></div>;
+}
+
 export function LangSwitch() {
   const [lang, setLang] = useLang();
   return (
@@ -82,7 +89,7 @@ export function ClientStep({ onPick, onSkip }: { onPick: (c: ClientLite) => void
       <form className="stack lg" onSubmit={(e) => { e.preventDefault(); add.mutate(); }}>
         <label className="field"><span>{w.name}</span><input className="input" value={name} onChange={(e) => setName(e.target.value)} autoComplete="off" autoFocus /></label>
         <label className="field"><span>{w.phone}</span><input className="input" inputMode="tel" value={phone} onChange={(e) => setPhone(e.target.value)} autoComplete="off" /></label>
-        {add.error && <Notice tone="bad">{errorMessage(add.error)}</Notice>}
+        {add.error && <Problem>{w.problem(errorMessage(add.error))}</Problem>}
         <button className="btn primary block ez-go" disabled={add.isPending || !name.trim() || phone.replace(/\D/g, '').length < 10}>{w.saveClient}</button>
         <button type="button" className="btn ghost block" onClick={() => setAdding(false)}>{w.back}</button>
       </form>

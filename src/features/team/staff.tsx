@@ -57,6 +57,13 @@ export function useStaffLogin() {
 /** Owners and people with their own email account manage their own password. */
 export const canMakeLogin = (s: Partial<Staff>) => !!s.id && s.role !== 'owner' && s.status === 'active' && (!!s.username || !s.user_id);
 
+/** Large, but never broken in the middle of a word: a long username shrinks, and may only turn after the dot. */
+export function Username({ value, whole = false }: { value: string; whole?: boolean }) {
+  const parts = whole ? [value] : value.split(/(?<=\.)/);
+  const longest = Math.max(...parts.map((p) => p.length));
+  return <span className="cred-value" style={{ fontSize: `min(1.35rem, calc(100cqw / ${(longest * 0.72).toFixed(1)}))` }}>{parts.map((p, i) => <span key={i}>{i > 0 && <wbr />}{p}</span>)}</span>;
+}
+
 /** Shown once: the username, the password and one big WhatsApp button. */
 export function LoginDetails({ made: { creds, reset }, preview = false, words }: { made: Made; preview?: boolean; words?: AppLang }) {
   const { salon } = useSalon();
@@ -71,8 +78,8 @@ export function LoginDetails({ made: { creds, reset }, preview = false, words }:
   return (
     <div className="stack lg">
       <dl className="cred">
-        <div><dt>{w.username}</dt><dd data-testid="staff-username">{creds.username}</dd></div>
-        <div><dt>{w.password}</dt><dd data-testid="staff-password">{creds.password}</dd></div>
+        <div><dt>{w.username}</dt><dd data-testid="staff-username"><Username value={creds.username} /></dd></div>
+        <div><dt>{w.password}</dt><dd data-testid="staff-password"><Username value={creds.password} whole /></dd></div>
       </dl>
       <Notice tone="warn">{w.onceOnly}</Notice>
       {creds.phone
