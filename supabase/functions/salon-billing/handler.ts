@@ -67,7 +67,7 @@ export async function handle(req: Request, env: Env, http: typeof fetch = fetch)
       if (p.url) return json({ url: p.url });
       const link = await razorpay('', {
         amount: p.amount_paise, currency: 'INR', reference_id: p.id, expire_by: Math.floor(Date.now() / 1000) + 86_400,
-        description: `XS Salon ${p.plan[0].toUpperCase()}${p.plan.slice(1)}, one ${p.period}, for ${p.salon}`, notes: { app: 'xs-salon', salon_id: b.salon, plan: p.plan, period: p.period },
+        description: `XS Salon ${p.plan[0].toUpperCase()}${p.plan.slice(1)}, one ${p.period}, for ${p.salon}`, notes: { product: 'xs-salon', app: 'xs-salon', salon_id: b.salon, plan: p.plan, period: p.period },
         ...(user.email ? { customer: { email: user.email } } : {}), notify: { sms: false, email: false }, reminder_enable: false,
         callback_url: `${APP}/s/${p.slug}/plan?paid=1`, callback_method: 'get',
       });

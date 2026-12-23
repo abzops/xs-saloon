@@ -53,7 +53,7 @@ describe('salon-billing', () => {
       'api.razorpay.com': [200, { id: 'plink_1', short_url: 'https://rzp.io/x' }], saas_attach: [200, null] });
     const r = await handle(app({ action: 'start', salon: SALON, plan: 'starter', period: 'month', amount: 1 }), env, http);
     expect(await r.json()).toEqual({ url: 'https://rzp.io/x' });
-    expect(calls.find((c) => c.url.includes('razorpay'))!.body).toMatchObject({ amount: 49900, currency: 'INR', description: 'XS Salon Starter, one month, for Glow', callback_url: 'https://salon.xelorsoft.com/s/glow/plan?paid=1' });
+    expect(calls.find((c) => c.url.includes('razorpay'))!.body).toMatchObject({ amount: 49900, currency: 'INR', description: 'XS Salon Starter, one month, for Glow', notes: { product: 'xs-salon', app: 'xs-salon', salon_id: SALON }, callback_url: 'https://salon.xelorsoft.com/s/glow/plan?paid=1' });
     expect(calls.find((c) => c.url.includes('attach'))!.body).toMatchObject({ p_link: 'plink_1', p_test: false });
   });
   it('shows the database rule, hides everything else', async () => {
