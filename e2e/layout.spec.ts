@@ -52,6 +52,16 @@ test.describe('staff login screens', () => {
     const check = async (page: Page, screen: string) => {
       await page.evaluate(() => document.fonts.ready);
       await page.waitForTimeout(size.name === 'phone' ? 500 : 250);
+      const h1 = (await page.locator('.main h1').count()) ? await page.locator('.main h1').first().boundingBox() : null, bar = page.locator('.topbar');
+      if (h1 && (await bar.isVisible()) && !(await page.locator('.sheet').count())) {
+        const b = (await bar.boundingBox())!;
+        expect.soft(h1.y, `${screen}: heading is behind the top bar`).toBeGreaterThanOrEqual(b.y + b.height - 1);
+      }
+      // boxes side by side are the same height
+      expect.soft(await page.locator('.grid-2').evaluateAll((rows) => rows.filter((g) => {
+        const boxes = [...g.querySelectorAll('.input')].map((i) => i.getBoundingClientRect());
+        return new Set(boxes.map((x) => Math.round(x.height))).size > 1;
+      }).map((g) => (g.textContent ?? '').slice(0, 40))), `${screen}: boxes of different height`).toEqual([]);
       if (SHOTS) await page.screenshot({ path: `${SHOTS}/${size.name}-${lang}-${text}-${screen}.png` });
       expect.soft(await problems(page, size.width), screen).toEqual([]);
     };
@@ -69,12 +79,14 @@ test.describe('staff login screens', () => {
       await expect.soft(warning).toBeInViewport({ ratio: 1 });
       const [warn, send] = [await warning.boundingBox(), await page.locator('a[href^="https://wa.me"]').boundingBox()];
       expect.soft(warn!.y).toBeLessThan(send!.y);
-      const menu = page.locator('.tabbar, .ez-foot').filter({ visible: true }).first();
-      expect.soft(warn!.y + warn!.height, 'warning is above the bottom bar').toBeLessThanOrEqual((await menu.boundingBox())?.y ?? size.height);
+      // nothing is fixed over the buttons; Done comes last, under the language choice
       await expect.soft(page.locator('.tabbar')).toBeHidden();
-      await page.locator('.ez > .ez-foot button, .ez > button.block').click();
+      await expect.soft(page.locator('.ez-foot')).toHaveCount(0);
+      const done = page.locator('.ez > .ez-foot button, .ez > button.block');
+      expect.soft((await done.boundingBox())!.y).toBeGreaterThan((await page.locator('.ez .segmented').boundingBox())!.y);
+      await done.click();
       await page.getByText('Meera Das').click(); await page.locator('.cred').waitFor(); await check(page, '06-person');
-      await page.locator('.ez .btn.ghost').click(); await check(page, '07-turn-off');
+      await page.locator('.ez .btn.ghost').click(); await check(page, '07-turn-off'); await expect.soft(page.locator('.tabbar')).toBeHidden();
       await page.locator('.ez .stack .btn:not(.danger)').click();
       await go(page).click(); await page.getByTestId('staff-password').waitFor(); await check(page, '08-new-password');
       await page.goto('/s/glow/team'); await page.getByText('Old Email').click(); await page.locator('.ez-top').waitFor(); await check(page, '09-own-email');
@@ -87,6 +99,7 @@ test.describe('staff login screens', () => {
       await stub(page, 'owner', { easy: true, staffLogin: new Error('That username was just taken. Please try again.') });
       await page.goto('/s/glow/team'); await add(); await go(page).click();
       await page.locator('.notice.bad').waitFor(); await check(page, '11-login-failed');
+      if (lang === 'ml') expect.soft(await page.locator('.notice.bad').innerText()).not.toMatch(/[A-Za-z]/);
     });
     test('Full view', async ({ page }) => {
       await open(page, { easy: false });

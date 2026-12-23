@@ -44,8 +44,9 @@ html[data-view="easy"] .btn.small, html[data-view="easy"] .input.sm, html[data-v
 .btn.ez-go .num { opacity: 0.85; }
 .ez-foot { position: sticky; z-index: 30; bottom: 0; margin: 0 -8px; padding: 14px 8px calc(14px + env(safe-area-inset-bottom)); background: var(--canvas); box-shadow: 0 -1px 0 var(--hair); }
 html[data-view="easy"] .main:has(.ez-foot) { padding-bottom: 0; }
+html[data-view="easy"] .main:has(.ez-quiet) { padding-bottom: calc(24px + env(safe-area-inset-bottom)); }
 /* While answering a question, the tab bar steps aside so there is one clear button. */
-html[data-view="easy"]:has(.ez-foot) .tabbar { display: none; }
+html[data-view="easy"]:has(.ez-foot, .ez-quiet) .tabbar { display: none; }
 .ez-days { display: flex; flex-wrap: wrap; gap: 10px; }
 .ez-times { display: grid; grid-template-columns: repeat(auto-fill, minmax(6.4em, 1fr)); gap: 10px; }
 .ez-days button, .ez-times button { min-height: 58px; padding: 0 16px; border: 2px solid transparent; border-radius: 16px; background: var(--paper); box-shadow: var(--elev-1); color: var(--ink); font: 600 1rem/1.2 var(--font); cursor: pointer; }

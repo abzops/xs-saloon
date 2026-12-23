@@ -22,11 +22,20 @@ const en = {
   loginReady: 'Login is ready', passwordReady: 'New password is ready', username: 'Username', password: 'Password', messageLang: 'WhatsApp message language', sendLogin: 'Send on WhatsApp', copyLogin: 'Copy the message', copied: 'Copied', copyFailed: 'Could not copy. Write it down instead.',
   noNumber: 'No WhatsApp number is saved for this person. Copy the message or write it down.', onceOnly: 'The password is shown only now. If it is lost, make a new one from Team.', done: 'Done', wait: 'Please wait…',
   hasLogin: 'Has a login', noLogin: 'No login', isOff: 'Turned off', waitingEmail: 'Email invite not used yet', you: 'you', makeLogin: 'Make a login', newPassword: 'Make a new password', ownEmail: 'Signs in with their own email. They can use “Forgot password” on the sign-in page.',
-  turnOff: 'Turn off', turnOn: 'Turn on again', turnOffAsk: (n: string) => `Turn off ${n}? They can no longer open the app or take bookings. Old bills and bookings stay.`, yesOff: 'Yes, turn off', no: 'No, go back', staffMore: 'Work days, commission and more', savedNoLogin: 'Saved, but the login was not made.',
+  turnOff: 'Turn off', turnOn: 'Turn on again', turnOffAsk: (n: string) => `Turn off ${n}? They can no longer open the app or take bookings. Old bills and bookings stay.`, yesOff: 'Yes, turn off', no: 'No, go back', staffMore: 'Work days, commission and more', savedNoLogin: 'Saved, but the login was not made.', problem: (m: string) => m,
   fullView: 'Switch to full view', easyView: 'Switch to easy view',
 };
 type Words = typeof en;
 
+// What the server can answer while making a login, in Malayalam. Anything unknown is shown as it came.
+const PROBLEMS_ML: [RegExp, string][] = [
+  [/username was just taken/, 'ആ യൂസർനെയിം ഇപ്പോൾ മറ്റൊരാൾക്ക് കിട്ടി. ഒന്നുകൂടി ശ്രമിക്കുക.'],
+  [/^No connection/, 'ഇന്റർനെറ്റ് ഇല്ല. കണക്ഷൻ നോക്കി വീണ്ടും ശ്രമിക്കുക.'],
+  [/could not be made|Something went wrong/, 'വീണ്ടും ശ്രമിക്കുക.'],
+  [/staff logins/, 'പ്ലാനിലെ എല്ലാ സ്റ്റാഫ് ലോഗിനും ഉപയോഗിച്ചു.'],
+  [/plan has ended/, 'പ്ലാൻ തീർന്നു. സെറ്റിങ്സിൽ പോയി പുതിയ പ്ലാൻ എടുക്കുക.'],
+  [/sign in/i, 'വീണ്ടും ലോഗിൻ ചെയ്യുക.'],
+];
 const ml: Words = {
   home: 'ഹോം', bookings: 'ബുക്കിങ്', bills: 'ബില്ലുകൾ', clients: 'കസ്റ്റമേഴ്സ്', more: 'കൂടുതൽ',
   hello: 'എന്താണ് ചെയ്യേണ്ടത്?', newBill: 'പുതിയ ബിൽ', newBillSub: 'ഇപ്പോൾ പണം വാങ്ങാൻ', book: 'ബുക്കിങ് എടുക്കാം', bookSub: 'ഇന്നത്തേക്കോ മറ്റൊരു ദിവസത്തേക്കോ',
@@ -49,7 +58,7 @@ const ml: Words = {
   loginReady: 'ലോഗിൻ റെഡി', passwordReady: 'പുതിയ പാസ്‌വേഡ് റെഡി', username: 'Username', password: 'Password', messageLang: 'വാട്സ്ആപ്പ് മെസ്സേജിന്റെ ഭാഷ', sendLogin: 'വാട്സ്ആപ്പിൽ അയയ്ക്കുക', copyLogin: 'മെസ്സേജ് കോപ്പി ചെയ്യുക', copied: 'കോപ്പി ആയി', copyFailed: 'കോപ്പി ആയില്ല. എഴുതി വെക്കുക.',
   noNumber: 'ഈ ആളുടെ വാട്സ്ആപ്പ് നമ്പർ ഇല്ല. മെസ്സേജ് കോപ്പി ചെയ്യുക, അല്ലെങ്കിൽ എഴുതി വെക്കുക.', onceOnly: 'പാസ്‌വേഡ് ഇപ്പോൾ മാത്രമേ കാണൂ. മറന്നാൽ സ്റ്റാഫിൽ പോയി പുതിയത് ഉണ്ടാക്കാം.', done: 'കഴിഞ്ഞു', wait: 'കാത്തിരിക്കുക…',
   hasLogin: 'ലോഗിൻ ഉണ്ട്', noLogin: 'ലോഗിൻ ഇല്ല', isOff: 'ഓഫ് ആണ്', waitingEmail: 'ഇമെയിൽ വഴി ഇതുവരെ ചേർന്നിട്ടില്ല', you: 'നിങ്ങൾ', makeLogin: 'ലോഗിൻ ഉണ്ടാക്കുക', newPassword: 'പുതിയ പാസ്‌വേഡ് ഉണ്ടാക്കുക', ownEmail: 'സ്വന്തം ഇമെയിൽ ഉപയോഗിച്ചാണ് ലോഗിൻ. പാസ്‌വേഡ് മറന്നാൽ ലോഗിൻ പേജിലെ “Forgot password” ഉപയോഗിക്കാം.',
-  turnOff: 'ഓഫ് ചെയ്യുക', turnOn: 'വീണ്ടും ഓൺ ചെയ്യുക', turnOffAsk: (n) => `${n}-നെ ഓഫ് ചെയ്യണോ? പിന്നെ ആപ്പ് തുറക്കാനോ ബുക്കിങ് എടുക്കാനോ പറ്റില്ല. പഴയ ബില്ലും ബുക്കിങ്ങും അവിടെത്തന്നെ ഉണ്ടാകും.`, yesOff: 'അതെ, ഓഫ് ചെയ്യുക', no: 'വേണ്ട', staffMore: 'ജോലി ദിവസം, കമ്മീഷൻ, മറ്റു കാര്യങ്ങൾ', savedNoLogin: 'സേവ് ആയി, പക്ഷേ ലോഗിൻ ആയില്ല.',
+  turnOff: 'ഓഫ് ചെയ്യുക', turnOn: 'വീണ്ടും ഓൺ ചെയ്യുക', turnOffAsk: (n) => `${n}-നെ ഓഫ് ചെയ്യണോ? പിന്നെ ആപ്പ് തുറക്കാനോ ബുക്കിങ് എടുക്കാനോ പറ്റില്ല. പഴയ ബില്ലും ബുക്കിങ്ങും അവിടെത്തന്നെ ഉണ്ടാകും.`, yesOff: 'അതെ, ഓഫ് ചെയ്യുക', no: 'വേണ്ട', staffMore: 'ജോലി ദിവസം, കമ്മീഷൻ, മറ്റു കാര്യങ്ങൾ', savedNoLogin: 'സേവ് ആയി, പക്ഷേ ലോഗിൻ ആയില്ല.', problem: (m) => PROBLEMS_ML.find(([re]) => re.test(m))?.[1] ?? m,
   fullView: 'മുഴുവൻ വ്യൂ കാണുക', easyView: 'എളുപ്പമുള്ള വ്യൂ കാണുക',
 };
 

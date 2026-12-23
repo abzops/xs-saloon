@@ -1,5 +1,5 @@
 import { ArrowLeft, ChevronRight, KeyRound, UserPlus } from 'lucide-react';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Link } from 'react-router';
 import { useCatalog, useSalon } from '../../app/salon';
 import { Loading, Notice, initials } from '../../components/ui';
@@ -18,15 +18,16 @@ export function EasyTeam() {
   const w = useWords();
   const [at, setAt] = useState<At>({ on: 'list' });
   const list = () => setAt({ on: 'list' });
+  useEffect(() => { window.scrollTo(0, 0); }, [at]); // a new screen starts at its heading
   if (loading) return <Loading rows={5} />;
   if (error) return <Notice tone="bad">{errorMessage(error)}</Notice>;
   if (at.on === 'add') return <AddStaff onBack={list} onMade={(made) => setAt({ on: 'login', made })} onSaved={(id, problem) => (problem ? setAt({ on: 'person', id, problem }) : list())} />;
   if (at.on === 'login') return (
-    <div className="ez">
+    <div className="ez ez-quiet">
       <h1>{at.made.reset ? w.passwordReady : w.loginReady}</h1>
       <p className="muted">{at.made.creds.name}</p>
       <LoginDetails made={at.made} />
-      <div className="ez-foot"><button type="button" className="btn block ez-go" onClick={list}>{w.done}</button></div>
+      <button type="button" className="btn block ez-go" onClick={list}>{w.done}</button>
     </div>);
   const open = at.on === 'person' ? team.find((s) => s.id === at.id) : undefined;
   if (at.on === 'person' && open) return <Person s={open} problem={at.problem} onBack={list} onMade={(made) => setAt({ on: 'login', made })} />;
@@ -88,7 +89,7 @@ function AddStaff({ onBack, onMade, onSaved }: { onBack: () => void; onMade: (m:
       <div className="ez-list">{ROLES.map((r) => (
         <button key={r} type="button" className="ez-row" aria-pressed={role === r} onClick={() => setRole(r)}><span><b>{roles[r][0]}</b><small className="muted">{roles[r][1]}</small></span></button>))}</div>
       {room.full && <Notice>{w.loginsFull(room.limit!)}</Notice>}
-      {save.error && <Notice tone="bad">{errorMessage(save.error)}</Notice>}
+      {save.error && <Notice tone="bad">{w.problem(errorMessage(save.error))}</Notice>}
     </Step>);
 }
 
@@ -99,17 +100,18 @@ function Person({ s, problem, onBack, onMade }: { s: Staff; problem?: string; on
   const login = useStaffLogin();
   const save = useSaveStaff();
   const [asking, setAsking] = useState(false);
+  useEffect(() => { window.scrollTo(0, 0); }, [asking]);
   const off = s.status !== 'active';
   const mine = s.id === me.id;
   const setStatus = (status: Staff['status']) => save.mutate({ s: { ...s, status } }, { onSuccess: onBack });
   return (
-    <div className="ez">
+    <div className={asking ? 'ez ez-quiet' : 'ez'}>
       <div className="ez-top"><button type="button" className="btn" onClick={onBack}><ArrowLeft size={22} /> {w.back}</button></div>
       <h1>{s.display_name}</h1>
       <p className="muted">{[roles[s.role][0], s.phone].filter(Boolean).join(', ')}</p>
       {s.username && <dl className="cred"><div><dt>{w.username}</dt><dd>{s.username}</dd></div></dl>}
-      {problem && !login.isPending && !login.error && <Notice tone="bad">{w.savedNoLogin} {problem}</Notice>}
-      {(login.error || save.error) && <Notice tone="bad">{errorMessage(login.error ?? save.error)}</Notice>}
+      {problem && !login.isPending && !login.error && <Notice tone="bad">{w.savedNoLogin} {w.problem(problem)}</Notice>}
+      {(login.error || save.error) && <Notice tone="bad">{w.problem(errorMessage(login.error ?? save.error))}</Notice>}
       {asking ? (
         <div className="stack">
           <Notice tone="warn">{w.turnOffAsk(s.display_name)}</Notice>

@@ -382,6 +382,7 @@ button.item:disabled { cursor: default; }
 .item .title { font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .item .meta { display: flex; flex-wrap: wrap; column-gap: 12px; font-size: var(--t-sm); color: var(--graphite); min-width: 0; }
 .item .meta > * { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.grid-2 > .field { align-content: start; } /* a longer hint next door must not stretch this box */
 .item .meta.wrap > * { white-space: normal; overflow: visible; }
 .item .end-col { text-align: right; display: grid; gap: 4px; justify-items: end; flex: none; }
 .avatar {
