@@ -145,4 +145,25 @@ test('a page opened from a link inside a popup: one Back returns', async ({ page
   await expect(page.getByRole('dialog')).toHaveCount(0);
   await page.goBack();
   await expect(page).toHaveURL(/\/calendar/);
+  // the popup was left behind: Back must not open it again (QA, 24 Dec)
+  await page.waitForTimeout(400);
+  await expect(page.locator('.appt').first()).toBeVisible();
+  await expect(page.getByRole('dialog')).toHaveCount(0);
+});
+
+test('a booking opened from Home: its popup opens once, and Back never opens it again', async ({ page }) => {
+  await stub(page, 'owner');
+  await page.goto('/s/glow');
+  await page.locator('a[href*="/calendar?"][href*="a="]').first().click();
+  await expect(page.getByRole('dialog')).toBeVisible();
+  await expect(page).toHaveURL(/\/calendar(\?d=[\d-]+)?$/);
+  await page.getByRole('dialog').locator('a[href*="/clients/"]').first().click();
+  await expect(page).toHaveURL(/\/clients\//);
+  await page.goBack();
+  await expect(page).toHaveURL(/\/calendar/);
+  await expect(page.locator('.appt').first()).toBeVisible();
+  await page.waitForTimeout(400);
+  await expect(page.getByRole('dialog')).toHaveCount(0);
+  await page.goBack();
+  await expect(page).toHaveURL(/\/s\/glow$/);
 });
