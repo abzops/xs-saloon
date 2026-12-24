@@ -326,7 +326,7 @@ html[data-vt="tab"]::view-transition-new(page) { animation: vt-settle 110ms ease
 .select-text { min-width: 0; overflow-wrap: break-word; }
 .input.select select { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; cursor: pointer; font: inherit; }
 .input.select:focus-within { box-shadow: inset 0 0 0 1px var(--focus), 0 0 0 4px color-mix(in srgb, var(--focus) 10%, transparent); }
-.link-box { display: flex; align-items: center; flex: 1 1 14em; width: auto; min-width: 0; padding-block: 8px; line-height: 1.3; overflow-wrap: anywhere; user-select: all; }
+.link-box { display: flex; align-items: center; flex: 1 1 18em; width: auto; min-width: 0; padding-block: 8px; line-height: 1.3; overflow-wrap: anywhere; user-select: all; }
 textarea.input { padding: 13px 16px; min-height: 96px; max-height: 60vh; field-sizing: content; resize: vertical; line-height: 1.45; }
 .input::placeholder { color: color-mix(in srgb, var(--graphite) 62%, transparent); font-size: var(--hint, 1em); }
 @media (hover: hover) and (pointer: fine) {

@@ -84,7 +84,7 @@ export function SettingsPage() {
         <>
           <section className="card stack lg">
             <h2>Salon</h2>
-            <Field label="Name"><input className="input" value={f.name} onChange={set('name')} /></Field>
+            <Field label="Name"><textarea className="input" rows={1} style={{ minHeight: 48 }} value={f.name} onChange={(e) => setF({ ...f, name: e.target.value.replace(/\n/g, ' ') })} /></Field>
             <Field label="Address"><textarea className="input" rows={2} value={f.address} onChange={(e) => setF({ ...f, address: e.target.value.replace(/\n/g, ' ') })} /></Field>
             <div className="grid-2">
               <Field label="City"><input className="input" value={f.city} onChange={set('city')} /></Field>

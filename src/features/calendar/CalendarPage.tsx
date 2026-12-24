@@ -271,7 +271,7 @@ export function AppointmentSheet({ init, onClose, onSaved }: { init: FormInit; o
         )}
         <Field label={t('notes')}><textarea className="input" rows={2} value={notes} onChange={(e) => setNotes(e.target.value)} placeholder={t('notesHint')} /></Field>
         {chosen.length > 0 && <div className="total-line"><span className="muted">{t('min', minutes)}</span><b className="num">{formatINR(total)}</b></div>}
-        <div className="stack" ref={foot}>
+        <div className="stack" ref={foot} style={{ scrollMarginBottom: 24 }}>
           {save.error && <Notice tone={conflict ? 'warn' : 'bad'}>{conflict ? t('pickAnother', w.problem(errorMessage(save.error))) : w.problem(errorMessage(save.error))}</Notice>}
           <button className="btn primary block xl" disabled={save.isPending || !client || !serviceIds.length || !staff}>
             {save.isPending ? <span className="spinner" /> : t(init.id ? 'saveChanges' : 'bookAppt')}

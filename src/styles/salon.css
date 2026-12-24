@@ -53,7 +53,7 @@
 .appt b, .appt .s { width: 100%; overflow-wrap: break-word; }
 .appt b { font-size: var(--t-sm); }
 .appt .s { color: var(--graphite); }
-.appt .badge { height: 1.6em; margin-top: 4px; }
+.appt .badge { align-self: flex-start; height: 1.6em; margin-top: 4px; }
 .appt.cancelled, .appt.no_show { opacity: 0.45; }
 .appt.completed { opacity: 0.7; }
 .now-line { position: absolute; left: 0; right: 0; height: 2px; background: var(--bad-vivid); z-index: 4; pointer-events: none; }

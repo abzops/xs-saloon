@@ -229,8 +229,9 @@ export function NewBillPage() {
                     <Select style={{ width: 'auto', flex: '1 1 6em' }} value={p.method} onChange={(e) => setPays(pays.map((x, j) => (j === i ? { ...x, method: e.target.value as Method } : x)))}>
                       {METHODS.map((m) => <option key={m} value={m}>{METHOD_LABEL[m]}</option>)}
                     </Select>
-                    <input className="input num" inputMode="decimal" value={p.amount} onChange={(e) => setPays(pays.map((x, j) => (j === i ? { ...x, amount: e.target.value } : x)))} aria-label="Amount" style={{ flex: '1 1 5.5em', width: 'auto', minWidth: '5.5em' }} />
-                    {pays.length > 1 && <button type="button" className="btn ghost icon-btn" onClick={() => setPays(pays.filter((_, j) => j !== i))} aria-label="Remove payment"><X size={18} /></button>}
+                    <span className="row" style={{ flex: '1 1 8em', flexWrap: 'nowrap' }}>
+                    <input className="input num" inputMode="decimal" value={p.amount} onChange={(e) => setPays(pays.map((x, j) => (j === i ? { ...x, amount: e.target.value } : x)))} aria-label="Amount" style={{ flex: 1, minWidth: 0 }} />
+                    {pays.length > 1 && <button type="button" className="btn ghost icon-btn" onClick={() => setPays(pays.filter((_, j) => j !== i))} aria-label="Remove payment"><X size={18} /></button>}</span>
                   </div>
                 ))}
                 <div className="row" style={{ justifyContent: 'space-between' }}>

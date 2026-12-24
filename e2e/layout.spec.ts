@@ -145,7 +145,7 @@ test.describe('layout', () => {
         const boxes = [...g.querySelectorAll('.input')].map((i) => i.getBoundingClientRect());
         return new Set(boxes.map((x) => Math.round(x.height))).size > 1;
       }).map((g) => (g.textContent ?? '').slice(0, 40))), `${screen}: boxes of different height`).toEqual([]);
-      if (SHOTS) await page.screenshot({ path: `${SHOTS}/${size.name}-${lang}-${text}-${screen}.png` });
+      if (SHOTS) await page.screenshot({ path: `${SHOTS}/${size.name}-${lang}-${text}-${screen}.png`, fullPage: !!process.env.FULL });
       if (SHOTS) { // and the rest of a long page or popup
         const more = await page.evaluate(() => { const s = [...document.querySelectorAll('.sheet')].at(-1), at = window.scrollY; if (s) { if (s.scrollHeight <= s.clientHeight + 40) return null; s.scrollTo(0, 99999); } else { if (document.documentElement.scrollHeight <= window.innerHeight + 60) return null; window.scrollTo(0, 99999); } return at; });
         if (more !== null) { await page.waitForTimeout(150); await page.screenshot({ path: `${SHOTS}/${size.name}-${lang}-${text}-${screen}-end.png` }); await page.evaluate((y) => { window.scrollTo(0, y); [...document.querySelectorAll('.sheet')].at(-1)?.scrollTo(0, 0); }, more); }
