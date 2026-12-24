@@ -1,4 +1,5 @@
-import { useLang, useView, type AppLang } from '../../lib/view';
+import { problemMl } from '../../lib/problems';
+import { useLang, type AppLang } from '../../lib/view';
 
 const en = {
   locale: 'en-IN',
@@ -33,35 +34,6 @@ const en = {
 };
 type Words = typeof en;
 
-// What the server can answer, in Malayalam. Anything unknown is shown as it came.
-const PROBLEMS_ML: [RegExp, string][] = [
-  [/username was just taken/, 'ആ യൂസർനെയിം ഇപ്പോൾ മറ്റൊരാൾക്ക് കിട്ടി. ഒന്നുകൂടി ശ്രമിക്കുക.'],
-  [/^No connection/, 'ഇന്റർനെറ്റ് ഇല്ല. കണക്ഷൻ നോക്കി വീണ്ടും ശ്രമിക്കുക.'],
-  [/could not be made/, 'ലോഗിൻ ഉണ്ടാക്കാൻ പറ്റിയില്ല. വീണ്ടും ശ്രമിക്കുക.'],
-  [/Something went wrong/, 'അത് ചെയ്യാൻ പറ്റിയില്ല. വീണ്ടും ശ്രമിക്കുക.'],
-  [/staff logins/, 'പ്ലാനിലെ എല്ലാ സ്റ്റാഫ് ലോഗിനും ഉപയോഗിച്ചു.'],
-  [/plan has ended/, 'പ്ലാൻ തീർന്നു, അതുകൊണ്ട് സേവ് ആയില്ല. ഉടമയ്ക്ക് സെറ്റിങ്സിൽ പോയി പുതിയ പ്ലാൻ എടുക്കാം.'],
-  [/salon is suspended/, 'സലൂൺ താൽക്കാലികമായി നിർത്തിയിരിക്കുന്നു. support@xelorsoft.com-ലേക്ക് എഴുതുക.'],
-  [/^Please sign in/, 'വീണ്ടും ലോഗിൻ ചെയ്യുക.'],
-  [/do not have permission|^Not allowed/, 'നിങ്ങൾക്ക് ഇത് ചെയ്യാൻ അനുവാദമില്ല.'],
-  [/already has an appointment|already taken by another booking|just taken/, 'ആ സമയത്ത് വേറെ ബുക്കിങ് ഉണ്ട്.'],
-  [/on leave at that time/, 'ആ സമയത്ത് ആൾ ലീവാണ്.'],
-  [/marked closed/, 'ആ സമയത്ത് സലൂൺ അടവാണ്.'],
-  [/time has passed|too soon/, 'ആ സമയം കഴിഞ്ഞു. വേറെ സമയം നോക്കുക.'],
-  [/already billed/, 'ഇതിന് ബിൽ ചെയ്തു കഴിഞ്ഞു.'],
-  [/can no longer be changed|not open for billing/, 'ഈ ബുക്കിങ് ഇനി മാറ്റാൻ പറ്റില്ല.'],
-  [/client with this phone number already exists/, 'ഈ ഫോൺ നമ്പറിൽ ഒരാൾ ഉണ്ട്. പേര് തിരഞ്ഞു നോക്കുക.'],
-  [/valid phone number/, 'ഫോൺ നമ്പർ ശരിയല്ല. ഒന്നുകൂടി നോക്കുക.'],
-  [/Discount is larger|discount is larger/, 'ഡിസ്കൗണ്ട് ബില്ലിനേക്കാൾ കൂടുതലാണ്.'],
-  [/more than the b/, 'ബില്ലിനേക്കാൾ കൂടുതൽ തുകയാണ്.'],
-  [/client before leaving a balance/, 'പിന്നെ തരാൻ ആണെങ്കിൽ ആളെ തിരഞ്ഞെടുക്കണം.'],
-  [/reason is required/, 'കാരണം എഴുതുക.'],
-  [/own leave/, 'നിങ്ങളുടെ സ്വന്തം ലീവ് മാത്രമേ മാറ്റാൻ പറ്റൂ.'],
-  [/end must be after the start/, 'തീരുന്ന സമയം തുടങ്ങുന്നതിന് ശേഷം വേണം.'],
-  [/up to 120 days/, 'ഒരു തവണ 120 ദിവസം വരെ മാത്രം.'],
-  [/owner or manager can (re)?open|owner or manager can close/, 'ഉടമയ്ക്കോ മാനേജർക്കോ മാത്രമേ ഇത് പറ്റൂ.'],
-];
-const problemMl = (m: string) => PROBLEMS_ML.find(([re]) => re.test(m))?.[1] ?? m;
 const ml: Words = {
   locale: 'ml-IN',
   home: 'ഹോം', bookings: 'ബുക്കിങ്', bills: 'ബില്ലുകൾ', clients: 'കസ്റ്റമേഴ്സ്', more: 'കൂടുതൽ',
@@ -94,13 +66,7 @@ const ml: Words = {
   fullView: 'ഫുൾ വ്യൂ', easyView: 'എളുപ്പമുള്ള വ്യൂ കാണുക',
 };
 
-/** Words for the menu and its notices: the chosen language in Easy view, English in Full view (its screens are English). */
-export function useMenuWords() {
-  const [view] = useView();
-  const [lang] = useLang();
-  return view === 'easy' && lang === 'ml' ? ml : en;
-}
-/** The words in the chosen language. Screens that are only in English pass 'en'. */
+/** The words in the chosen language. Pass 'en' to keep English. */
 export function useWords(only?: AppLang) {
   const [lang] = useLang();
   return (only ?? lang) === 'ml' ? ml : en;

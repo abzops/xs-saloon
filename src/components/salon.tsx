@@ -172,7 +172,7 @@ const readLang = (): Lang => { try { return localStorage.getItem(LANG_KEY) === '
 
 export function waText(kind: WaKind, lang: Lang, f: WaFacts, salon: string, timeZone: string) {
   const first = f.name.split(' ')[0];
-  const when = f.start ? `${formatDay(new Intl.DateTimeFormat('en-CA', { timeZone }).format(new Date(f.start)))}, ${formatTime(f.start, timeZone)}` : '';
+  const when = f.start ? `${formatDay(new Intl.DateTimeFormat('en-CA', { timeZone }).format(new Date(f.start)), undefined, 'en-IN')}, ${formatTime(f.start, timeZone)}` : '';
   const svc = f.services ?? '';
   const amount = formatINR(f.amountPaise ?? 0);
   if (lang === 'ml') {

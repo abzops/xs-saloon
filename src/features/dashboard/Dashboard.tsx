@@ -4,11 +4,12 @@ import { Link } from 'react-router';
 import { useCatalog, useSalon } from '../../app/salon';
 import { Empty, Loading, Notice, PushLink, StatusBadge, initials, useToast } from '../../components/ui';
 import { dateOf, formatDay, formatTime } from '../../lib/dates';
-import { errorMessage } from '../../lib/errors';
 import { formatINR } from '../../lib/money';
 import { rpc, supabase } from '../../lib/supabase';
 import type { Appointment } from '../../lib/types';
 import './dashboard.css';
+import { tr, count, sayError } from '../../lib/tr';
+import { useLang } from '../../lib/view';
 
 type Summary = {
   today: string; revenue_today?: number; collected_today?: number; bills_today?: number; methods_today?: Record<string, number>;
@@ -19,10 +20,11 @@ type Summary = {
 
 function greeting(timeZone: string) {
   const h = Number(new Intl.DateTimeFormat('en-GB', { hour: 'numeric', hour12: false, timeZone }).format(new Date()));
-  return h < 12 ? 'Good morning' : h < 17 ? 'Good afternoon' : 'Good evening';
+  return h < 12 ? tr('Good morning') : h < 17 ? tr('Good afternoon') : tr('Good evening');
 }
 
 export function Dashboard() {
+  useLang();
   const { salon, can, has } = useSalon();
   const { staffName } = useCatalog();
   const toast = useToast();
@@ -46,7 +48,7 @@ export function Dashboard() {
   });
 
   if (summary.isPending) return <Loading rows={6} />;
-  if (summary.error) return <Notice tone="bad">{errorMessage(summary.error)}</Notice>;
+  if (summary.error) return <Notice tone="bad">{sayError(summary.error)}</Notice>;
   const s = summary.data;
   const day = formatDay(s.today, { weekday: 'long', day: 'numeric', month: 'long' });
   const money = can('billing.create') || can('reports.view');
@@ -58,8 +60,8 @@ export function Dashboard() {
   const upcoming = (st.booked ?? 0) + (st.confirmed ?? 0);
   const link = `${window.location.origin}/book/${salon.slug}`;
   const copy = async () => {
-    try { await navigator.clipboard.writeText(link); toast('Booking link copied'); }
-    catch { window.prompt('Copy your booking link', link); }
+    try { await navigator.clipboard.writeText(link); toast(tr('Booking link copied')); }
+    catch { window.prompt(tr('Copy your booking link'), link); }
   };
 
   return (
@@ -69,17 +71,17 @@ export function Dashboard() {
         <h1>{greeting(salon.timezone)}</h1>
       </header>
 
-      <nav className="quick" aria-label="Quick actions">
-        {can('billing.create') && <Link className="q primary" to={`${base}/sales/new`}><span className="q-ico"><Plus size={22} /></span><span>New bill</span></Link>}
-        {can('calendar.manage') && <Link className="q" to={`${base}/calendar?new=1`}><span className="q-ico"><CalendarPlus size={21} /></span><span>Book</span></Link>}
-        <Link className="q" to={`${base}/clients`}><span className="q-ico"><Search size={21} /></span><span>Find client</span></Link>
+      <nav className="quick" aria-label={tr('Quick actions')}>
+        {can('billing.create') && <Link className="q primary" to={`${base}/sales/new`}><span className="q-ico"><Plus size={22} /></span><span>{tr('New bill')}</span></Link>}
+        {can('calendar.manage') && <Link className="q" to={`${base}/calendar?new=1`}><span className="q-ico"><CalendarPlus size={21} /></span><span>{tr('Book')}</span></Link>}
+        <Link className="q" to={`${base}/clients`}><span className="q-ico"><Search size={21} /></span><span>{tr('Find client')}</span></Link>
         {has('online_booking') && <button type="button" className="q" onClick={copy} style={{ border: 0, background: 'none', cursor: 'pointer', fontFamily: 'inherit' }}>
-          <span className="q-ico"><Link2 size={21} /></span><span>Share link</span>
+          <span className="q-ico"><Link2 size={21} /></span><span>{tr('Share link')}</span>
         </button>}
       </nav>
 
       {money && <PushLink className="hero-card" to={can('billing.create') ? `${base}/sales` : `${base}/calendar`}>
-        <span className="hc-top"><span>Sales today · {s.bills_today} bill{s.bills_today === 1 ? '' : 's'}</span><ChevronRight size={18} /></span>
+        <span className="hc-top"><span>{tr('Sales today')} · {count(s.bills_today ?? 0, '{0} bill', '{0} bills')}</span><ChevronRight size={18} /></span>
         <span className="hc-value num">{formatINR(s.revenue_today)}</span>
         <span className="paybar" aria-hidden>
           <i className="s-cash" style={{ width: pct(cash) }} />
@@ -87,46 +89,46 @@ export function Dashboard() {
           <i className="s-other" style={{ width: pct(other) }} />
         </span>
         <span className="legend">
-          <span><i className="s-cash" />Cash <b className="num">{formatINR(cash)}</b></span>
+          <span><i className="s-cash" />{tr('Cash')} <b className="num">{formatINR(cash)}</b></span>
           <span><i className="s-upi" />UPI <b className="num">{formatINR(upi)}</b></span>
-          {other > 0 && <span><i className="s-other" />Card & other <b className="num">{formatINR(other)}</b></span>}
+          {other > 0 && <span><i className="s-other" />{tr('Card & other')} <b className="num">{formatINR(other)}</b></span>}
         </span>
       </PushLink>}
 
-      <section className="stats" aria-label="Today at a glance">
+      <section className="stats" aria-label={tr('Today at a glance')}>
         <PushLink className="stat" to={`${base}/calendar`}>
-          <span className="st-label"><CalendarDays size={16} />Appointments</span>
+          <span className="st-label"><CalendarDays size={16} />{tr('Appointments')}</span>
           <span className="st-value num">{s.appts_today}</span>
-          <span className="st-sub">{upcoming} upcoming · {s.online_today} online</span>
+          <span className="st-sub">{tr('{0} upcoming', upcoming)} · {tr('{0} online', s.online_today)}</span>
         </PushLink>
         <PushLink className="stat" to={`${base}/clients`}>
-          <span className="st-label"><UserPlus size={16} />New clients</span>
+          <span className="st-label"><UserPlus size={16} />{tr('New clients')}</span>
           <span className="st-value num">{s.new_clients_month}</span>
-          <span className="st-sub">this month · {s.clients_total} total</span>
+          <span className="st-sub">{tr('this month')} · {tr('{0} total', s.clients_total)}</span>
         </PushLink>
         {money && <PushLink className="stat" to={`${base}/sales?filter=due`}>
-          <span className="st-label"><IndianRupee size={16} className={(s.dues_paise ?? 0) > 0 ? 'tone-bad' : undefined} />Dues</span>
+          <span className="st-label"><IndianRupee size={16} className={(s.dues_paise ?? 0) > 0 ? 'tone-bad' : undefined} />{tr('Dues')}</span>
           <span className={`st-value num ${(s.dues_paise ?? 0) > 0 ? 'due' : ''}`}>{formatINR(s.dues_paise)}</span>
-          <span className="st-sub">balance to collect</span>
+          <span className="st-sub">{tr('balance to collect')}</span>
         </PushLink>}
         {has('inventory') && <PushLink className="stat" to={`${base}/inventory?low=1`}>
-          <span className="st-label"><Package size={16} className={s.low_stock > 0 ? 'tone-warn' : undefined} />Low stock</span>
+          <span className="st-label"><Package size={16} className={s.low_stock > 0 ? 'tone-warn' : undefined} />{tr('Low stock')}</span>
           <span className="st-value num">{s.low_stock}</span>
-          <span className="st-sub">products to reorder</span>
+          <span className="st-sub">{tr('products to reorder')}</span>
         </PushLink>}
       </section>
 
       <section className="month">
-        {can('reports.view') && <><h2>This month</h2>
+        {can('reports.view') && <><h2>{tr('This month')}</h2>
         <ul className="ios-list">
-          <li><span>Sales</span><b className="num">{formatINR(s.revenue_month)}</b></li>
-          <li><span>Expenses</span><b className="num neg">−{formatINR(s.expenses_month)}</b></li>
-          <li className="total"><span>Net</span><b className="num">{formatINR((s.revenue_month ?? 0) - (s.expenses_month ?? 0))}</b></li>
-          {can('reports.view') && <li><Link to={`${base}/reports`}><span>Reports</span><ChevronRight size={16} /></Link></li>}
+          <li><span>{tr('Sales')}</span><b className="num">{formatINR(s.revenue_month)}</b></li>
+          <li><span>{tr('Expenses')}</span><b className="num neg">−{formatINR(s.expenses_month)}</b></li>
+          <li className="total"><span>{tr('Net')}</span><b className="num">{formatINR((s.revenue_month ?? 0) - (s.expenses_month ?? 0))}</b></li>
+          {can('reports.view') && <li><Link to={`${base}/reports`}><span>{tr('Reports')}</span><ChevronRight size={16} /></Link></li>}
         </ul></>}
         {s.birthdays_week.length > 0 && (
           <>
-            <h2 style={{ marginTop: 22 }}>Birthdays this week</h2>
+            <h2 style={{ marginTop: 22 }}>{tr('Birthdays this week')}</h2>
             <ul className="ios-list people">
               {s.birthdays_week.map((b) => (
                 <li key={b.id}>
@@ -143,10 +145,10 @@ export function Dashboard() {
       </section>
 
       <section className="recent">
-        <h2>Up next</h2>
+        <h2>{tr('Up next')}</h2>
         {upNext.isPending ? <Loading rows={3} /> : !upNext.data?.length ? (
-          <div className="ios-list"><Empty title="Nothing booked for the next day">
-            {can('calendar.manage') && <Link className="btn small" to={`${base}/calendar?new=1`}><Users size={16} /> Book a client</Link>}
+          <div className="ios-list"><Empty title={tr('Nothing booked for the next day')}>
+            {can('calendar.manage') && <Link className="btn small" to={`${base}/calendar?new=1`}><Users size={16} /> {tr('Book a client')}</Link>}
           </Empty></div>
         ) : (
           <ul className="ios-list people">

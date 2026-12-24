@@ -8,7 +8,6 @@ import { Notice, initials } from '../../components/ui';
 import { errorMessage } from '../../lib/errors';
 import { formatINR } from '../../lib/money';
 import { rpc, supabase } from '../../lib/supabase';
-import { useLang } from '../../lib/view';
 import { useWords } from './words';
 
 export function Step({ n, of, title, onBack, children, foot }: { n: number; of: number; title: string; onBack: () => void; children: ReactNode; foot?: ReactNode }) {
@@ -33,16 +32,6 @@ export function Problem({ tone = 'bad', children }: { tone?: 'bad' | 'warn'; chi
   const at = useRef<HTMLDivElement>(null);
   useEffect(() => { at.current?.scrollIntoView({ block: 'nearest' }); }, []);
   return <div ref={at} className="ez-problem"><Notice tone={tone}>{children}</Notice></div>;
-}
-
-export function LangSwitch() {
-  const [lang, setLang] = useLang();
-  return (
-    <div className="ez-lang" role="group" aria-label="Language">
-      <button type="button" aria-pressed={lang === 'en'} onClick={() => setLang('en')}>English</button>
-      <button type="button" lang="ml" aria-pressed={lang === 'ml'} onClick={() => setLang('ml')}>മലയാളം</button>
-    </div>
-  );
 }
 
 function Person({ c, onPick }: { c: ClientLite; onPick: (c: ClientLite) => void }) {

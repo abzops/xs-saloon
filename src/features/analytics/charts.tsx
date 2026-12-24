@@ -1,6 +1,8 @@
 // Small SVG charts for Analytics. Thin marks, one axis, recessive grid,
 // hover/touch tooltips, and every chart has a table view (see ChartCard).
 import { useEffect, useLayoutEffect, useRef, useState, type PointerEvent, type ReactNode } from 'react';
+import { tr } from '../../lib/tr';
+import { useLang } from '../../lib/view';
 
 export type Series = { key: string; label: string; color: string; values: number[] };
 
@@ -44,6 +46,7 @@ function barPath(x: number, w: number, y0: number, y1: number, r = 4) {
 
 type TipProps = { x: number; width: number; title: string; rows: { label: string; color: string; value: string }[] };
 function Tooltip({ x, width, title, rows }: TipProps) {
+  useLang();
   const left = Math.max(4, Math.min(x - 80, width - 164));
   return (
     <div className="viz-tip" style={{ left }} role="status">
@@ -56,6 +59,7 @@ function Tooltip({ x, width, title, rows }: TipProps) {
 }
 
 function Legend({ series }: { series: Series[] }) {
+  useLang();
   if (series.length < 2) return null;
   return (
     <div className="viz-legend">
@@ -89,6 +93,7 @@ function usePointer(n: number, plotLeft: number, plotW: number) {
 export function ColumnChart({ categories, series, format, tick, height = 220, label }: {
   categories: string[]; series: Series[]; format: (n: number) => string; tick: (n: number) => string; height?: number; label: string;
 }) {
+  useLang();
   const [ref, width] = useWidth<HTMLDivElement>();
   const n = categories.length;
   const all = series.flatMap((s) => s.values);
@@ -144,6 +149,7 @@ export function ColumnChart({ categories, series, format, tick, height = 220, la
 export function LineChart({ categories, series, format, tick, height = 200, label }: {
   categories: string[]; series: Series[]; format: (n: number) => string; tick: (n: number) => string; height?: number; label: string;
 }) {
+  useLang();
   const [ref, width] = useWidth<HTMLDivElement>();
   const n = categories.length;
   const all = series.flatMap((s) => s.values);
@@ -194,11 +200,12 @@ export function LineChart({ categories, series, format, tick, height = 200, labe
 }
 
 /** Ranked horizontal bars (HTML, so long labels wrap naturally). */
-export function BarList({ rows, format, color = 'var(--viz-1)', empty = 'No data in this period.' }: {
+export function BarList({ rows, format, color = 'var(--viz-1)', empty }: {
   rows: { label: string; value: number; note?: string }[]; format: (n: number) => string; color?: string; empty?: string;
 }) {
+  useLang();
   const max = Math.max(1, ...rows.map((r) => r.value));
-  if (!rows.length) return <p className="muted">{empty}</p>;
+  if (!rows.length) return <p className="muted">{empty ?? tr('No data in this period.')}</p>;
   return (
     <ul className="viz-bars">
       {rows.map((r) => (
@@ -216,9 +223,10 @@ export function BarList({ rows, format, color = 'var(--viz-1)', empty = 'No data
 export function ShareBar({ parts, format, label }: {
   parts: { label: string; value: number; color: string }[]; format: (n: number) => string; label: string;
 }) {
+  useLang();
   const total = parts.reduce((s, p) => s + p.value, 0);
   const shown = parts.filter((p) => p.value > 0);
-  if (!total) return <p className="muted">No data in this period.</p>;
+  if (!total) return <p className="muted">{tr('No data in this period.')}</p>;
   return (
     <div className="viz-share">
       <div className="bar" role="img" aria-label={`${label}: ${shown.map((p) => `${p.label} ${Math.round((p.value / total) * 100)}%`).join(', ')}`}>
@@ -238,12 +246,13 @@ export function ShareBar({ parts, format, label }: {
 export function ChartCard({ title, headline, children, table, wide }: {
   title: string; headline?: ReactNode; children: ReactNode; table?: { head: string[]; rows: (string | number)[][] }; wide?: boolean;
 }) {
+  useLang();
   const [asTable, setAsTable] = useState(false);
   return (
     <section className={`card viz-card${wide ? ' wide' : ''}`}>
       <div className="viz-head">
         <div><h2>{title}</h2>{headline && <p className="viz-headline">{headline}</p>}</div>
-        {table && <button type="button" className="btn small ghost" aria-pressed={asTable} onClick={() => setAsTable((v) => !v)}>{asTable ? 'Chart' : 'Table'}</button>}
+        {table && <button type="button" className="btn small ghost" aria-pressed={asTable} onClick={() => setAsTable((v) => !v)}>{asTable ? tr('Chart') : tr('Table')}</button>}
       </div>
       {asTable && table ? (
         <div className="table-wrap">

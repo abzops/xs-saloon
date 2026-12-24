@@ -5,10 +5,11 @@ import { useSearchParams } from 'react-router';
 import { useSalon } from '../../app/salon';
 import { BackLink, Empty, Loading, Notice, Segmented } from '../../components/ui';
 import { formatDate, dateOf } from '../../lib/dates';
-import { errorMessage } from '../../lib/errors';
 import { formatINR } from '../../lib/money';
-import { days, planAccess, planName, PLANS, type PlanCode } from '../../lib/plan';
+import { planAccess, planName, PLANS, type PlanCode } from '../../lib/plan';
 import { supabase } from '../../lib/supabase';
+import { tr, trx, count, sayError } from '../../lib/tr';
+import { useLang } from '../../lib/view';
 
 type Period = 'month' | 'year';
 type Paid = { id: string; plan: PlanCode; period: Period; amount_paise: number; paid_at: string; covers_to: string; payment_id: string };
@@ -23,6 +24,7 @@ async function billing<T>(body: object): Promise<T> {
 }
 
 export function PlanPage() {
+  useLang();
   const { salon, role, subscription } = useSalon();
   const [params, setParams] = useSearchParams();
   const [period, setPeriod] = useState<Period>('month');
@@ -56,58 +58,59 @@ export function PlanPage() {
   const mine = a.hadPlan && subscription ? subscription.plan : null;
   const last = history.data?.[0];
   const justPaid = back && check.isSuccess && !!last && Date.now() - Date.parse(last.paid_at) < 36e5;
+  const until = a.until ? on(a.until) : '', left = count(a.daysLeft, '{0} day', '{0} days');
   const status = {
-    free: 'This salon has full access from Xelorsoft.',
-    trial: `Free trial with every feature until ${a.until ? on(a.until) : ''}. ${days(a.daysLeft)} left. Pay any time and the days left are added on.`,
-    paid: `${planName(subscription?.plan ?? '')} plan, paid until ${a.until ? on(a.until) : ''}.`,
-    grace: `Your plan ended on ${a.until ? on(a.until) : ''}. Pay within ${days(a.daysLeft)} to keep working without a break.`,
-    ended: `Your ${a.hadPlan ? 'plan' : 'free trial'} has ended. Everything is saved and you can still view and export it. Choose a plan to take bookings and bills again.`,
+    free: tr('This salon has full access from Xelorsoft.'),
+    trial: tr('Free trial with every feature until {0}. {1} left. Pay any time and the days left are added on.', until, left),
+    paid: tr('{0} plan, paid until {1}.', planName(subscription?.plan ?? ''), until),
+    grace: tr('Your plan ended on {0}. Pay within {1} to keep working without a break.', until, left),
+    ended: a.hadPlan ? tr('Your plan has ended. Everything is saved and you can still view and export it. Choose a plan to take bookings and bills again.') : tr('Your free trial has ended. Everything is saved and you can still view and export it. Choose a plan to take bookings and bills again.'),
   }[a.state];
 
   return (
     <div className="stack xl">
-      <BackLink className="btn ghost small" to={`/s/${salon.slug}/settings`} style={{ justifySelf: 'start' }}>← Settings</BackLink>
-      <div className="page-head"><h1>Plan</h1></div>
-      {justPaid && <Notice tone="ok">Payment received. Thank you. {salon.name} is paid until {on(last.covers_to)}.</Notice>}
+      <BackLink className="btn ghost small" to={`/s/${salon.slug}/settings`} style={{ justifySelf: 'start' }}>← {tr('Settings')}</BackLink>
+      <div className="page-head"><h1>{tr('Plan')}</h1></div>
+      {justPaid && <Notice tone="ok">{tr('Payment received. Thank you. {0} is paid until {1}.', salon.name, on(last.covers_to))}</Notice>}
       {back && !justPaid && (check.isPending || check.isIdle
-        ? <Notice tone="info">Checking your payment…</Notice>
-        : <Notice tone="warn"><span>We can't see the payment yet. If money left your account, wait a minute and check again. Don't pay twice.</span>{' '}
-          <button className="btn small" onClick={() => runCheck()}>Check again</button></Notice>)}
+        ? <Notice tone="info">{tr('Checking your payment…')}</Notice>
+        : <Notice tone="warn"><span>{tr('We can\'t see the payment yet. If money left your account, wait a minute and check again. Don\'t pay twice.')}</span>{' '}
+          <button className="btn small" onClick={() => runCheck()}>{tr('Check again')}</button></Notice>)}
       <Notice tone={a.state === 'ended' || a.state === 'grace' ? 'warn' : 'info'}>{status}</Notice>
 
-      {!owner ? <Empty title="Only the owner can pay">Ask the salon owner to choose a plan.</Empty>
+      {!owner ? <Empty title={tr('Only the owner can pay')}>{tr('Ask the salon owner to choose a plan.')}</Empty>
         : prices.isPending ? <Loading rows={3} />
-        : prices.error ? <Notice tone="bad">{errorMessage(prices.error)}</Notice> : (
+        : prices.error ? <Notice tone="bad">{sayError(prices.error)}</Notice> : (
           <section className="stack lg">
-            <div style={{ justifySelf: 'start' }}><Segmented label="Pay" value={period} onChange={setPeriod} options={[{ value: 'month', label: 'Monthly' }, { value: 'year', label: 'Yearly' }]} /></div>
+            <div style={{ justifySelf: 'start' }}><Segmented label={tr('Pay')} value={period} onChange={setPeriod} options={[{ value: 'month', label: tr('Monthly') }, { value: 'year', label: tr('Yearly') }]} /></div>
             <div className="plan-grid">
               {PLANS.map((p) => { const price = prices.data[`${p.code} ${period}`]; return (
                 <div key={p.code} className="card plan-card">
-                  <h2 className="plan-line">{p.name}{mine === p.code && <span className="badge ok">Your plan</span>}</h2>
-                  <p className="muted">{p.forWho}</p>
-                  <p className="plan-price"><b className="num">{formatINR(price)}</b> <span className="muted">for one {period}</span></p>
-                  {period === 'year' ? <p className="plan-year"><span className="badge ok">2 months free</span> <span className="muted">You save {formatINR(prices.data[`${p.code} month`] * 12 - price)}</span></p>
-                    : <p className="muted">Yearly is {formatINR(prices.data[`${p.code} year`])}, with 2 months free.</p>}
-                  <ul className="plan-points">{p.points.map((x) => <li key={x}><Check size={17} aria-hidden /> {x}</li>)}</ul>
+                  <h2 className="plan-line">{p.name}{mine === p.code && <span className="badge ok">{tr('Your plan')}</span>}</h2>
+                  <p className="muted">{trx(p.forWho)}</p>
+                  <p className="plan-price"><b className="num">{formatINR(price)}</b> <span className="muted">{period === 'year' ? tr('for one year') : tr('for one month')}</span></p>
+                  {period === 'year' ? <p className="plan-year"><span className="badge ok">{tr('2 months free')}</span> <span className="muted">{tr('You save {0}', formatINR(prices.data[`${p.code} month`] * 12 - price))}</span></p>
+                    : <p className="muted">{tr('Yearly is {0}, with 2 months free.', formatINR(prices.data[`${p.code} year`]))}</p>}
+                  <ul className="plan-points">{p.points.map((x) => <li key={x}><Check size={17} aria-hidden /> {trx(x)}</li>)}</ul>
                   <button className={`btn block xl${p.code === (mine ?? 'growth') ? ' primary' : ''}`} disabled={pay.isPending || pay.isSuccess} onClick={() => { if (back) setParams({}, { replace: true }); pay.mutate(p.code); }}>
-                    {pay.isPending && pay.variables === p.code ? <span className="spinner" /> : `Pay ${formatINR(price)}`}</button>
+                    {pay.isPending && pay.variables === p.code ? <span className="spinner" /> : tr('Pay {0}', formatINR(price))}</button>
                 </div>); })}
             </div>
-            {pay.error && <Notice tone="bad">{errorMessage(pay.error)}</Notice>}
-            <p className="muted">Prices are for one salon. Stylists without a login are free on every plan. If you change plan, the days you already paid for are carried over at the new plan's price. Pay by UPI, card or netbanking through Razorpay. Nothing renews by itself: we remind you here before it ends.</p>
+            {pay.error && <Notice tone="bad">{sayError(pay.error)}</Notice>}
+            <p className="muted">{tr('Prices are for one salon. Stylists without a login are free on every plan. If you change plan, the days you already paid for are carried over at the new plan\'s price. Pay by UPI, card or netbanking through Razorpay. Nothing renews by itself: we remind you here before it ends.')}</p>
           </section>)}
 
       {!!history.data?.length && (
         <section className="stack">
-          <h2>Payments</h2>
+          <h2>{tr('Payments')}</h2>
           <ul className="list card flush">{history.data.map((h) => (
             <li key={h.id} className="item" style={{ cursor: 'default' }}>
-              <span className="main-col"><span className="title">{planName(h.plan)}, one {h.period}, until {on(h.covers_to)}</span>
-                <span className="meta"><span>Paid {on(h.paid_at)}</span><span>{h.payment_id}</span></span></span>
+              <span className="main-col"><span className="title">{h.period === 'year' ? tr('{0}, one year, until {1}', planName(h.plan), on(h.covers_to)) : tr('{0}, one month, until {1}', planName(h.plan), on(h.covers_to))}</span>
+                <span className="meta"><span>{tr('Paid {0}', on(h.paid_at))}</span><span>{h.payment_id}</span></span></span>
               <b className="num">{formatINR(h.amount_paise)}</b>
             </li>))}</ul>
         </section>)}
-      {owner && <p className="muted">Questions about your plan? Write to support@xelorsoft.com.</p>}
+      {owner && <p className="muted">{tr('Questions about your plan? Write to support@xelorsoft.com.')}</p>}
     </div>
   );
 }

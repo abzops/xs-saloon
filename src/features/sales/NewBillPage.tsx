@@ -8,10 +8,11 @@ import { UpiQr } from '../../components/UpiQr';
 import { BackLink, Empty, Field, Loading, Notice, Segmented, useToast, Select } from '../../components/ui';
 import { billTotals } from '../../lib/bill';
 import { formatDateTime } from '../../lib/dates';
-import { errorMessage } from '../../lib/errors';
 import { formatINR, paiseToInput } from '../../lib/money';
 import { newKey, rpc, supabase } from '../../lib/supabase';
 import { METHOD_LABEL, METHODS, type Appointment, type Method, type Product } from '../../lib/types';
+import { tr, trx, sayError } from '../../lib/tr';
+import { useLang } from '../../lib/view';
 
 type Line = { k: string; kind: 'service' | 'product' | 'custom'; ref_id: string | null; name: string; staff_id: string | null; qty: number; unit_price_paise: number; gst_bp: number };
 type Pay = { method: Method; amount: string };
@@ -20,6 +21,7 @@ type Pay = { method: Method; amount: string };
 const toPaise = (v: string) => { const n = Number(v.replace(/[₹,\s]/g, '')); return Number.isFinite(n) && n > 0 ? Math.round(n * 100) : 0; };
 
 export function NewBillPage() {
+  useLang();
   const { salon, me } = useSalon();
   const { activeServices, activeTeam, bookable, categories } = useCatalog();
   const refresh = useRefresh();
@@ -100,7 +102,7 @@ export function NewBillPage() {
   const needsClient = paid < t.due && !client;
 
   const add = (kind: Line['kind'], item: { id?: string; name: string; price_paise: number; stock_qty?: number; gst_rate_bp?: number }) => {
-    if (kind === 'product' && (item.stock_qty ?? 0) <= 0) toast(`${item.name} shows no stock`, 'bad');
+    if (kind === 'product' && (item.stock_qty ?? 0) <= 0) toast(tr('{0} shows no stock', item.name), 'bad');
     setLines((ls) => {
       const ex = kind === 'product' && ls.find((l) => l.kind === 'product' && l.ref_id === item.id);
       if (ex) return ls.map((l) => (l === ex ? { ...l, qty: l.qty + 1 } : l));
@@ -121,7 +123,7 @@ export function NewBillPage() {
         p_notes: notes || null, p_idempotency_key: key,
       });
     },
-    onSuccess: async (r) => { await refresh(); toast('Bill saved'); navigate(`${base}/sales/${r.invoice_id}?new=1`, { replace: true }); },
+    onSuccess: async (r) => { await refresh(); toast(tr('Bill saved')); navigate(`${base}/sales/${r.invoice_id}?new=1`, { replace: true }); },
   });
 
   const svcList = useMemo(() => activeServices.filter((s) => (cat === 'all' || s.category_id === cat) && (!term || s.name.toLowerCase().includes(term.toLowerCase()))),
@@ -132,73 +134,73 @@ export function NewBillPage() {
 
   return (
     <div className="stack lg">
-      <BackLink className="btn ghost small" to={`${base}/sales`} style={{ justifySelf: 'start' }}>← Sales</BackLink>
+      <BackLink className="btn ghost small" to={`${base}/sales`} style={{ justifySelf: 'start' }}>← {tr('Sales')}</BackLink>
       <div className="page-head">
-        <h1>New bill</h1>
+        <h1>{tr('New bill')}</h1>
       </div>
-      {appt.data && <p className="page-sub">For appointment · {formatDateTime(appt.data.start_at, salon.timezone)}</p>}
+      {appt.data && <p className="page-sub">{tr('For appointment')} · {formatDateTime(appt.data.start_at, salon.timezone)}</p>}
 
       <div className="pos">
         <section className="card stack">
           <div className="row" style={{ justifyContent: 'space-between' }}>
-            <Segmented label="Add" value={tab} onChange={(v) => { setTab(v); setTerm(''); }}
-              options={[{ value: 'services', label: 'Services' }, { value: 'products', label: 'Products' }, { value: 'custom', label: 'Custom' }]} />
-            <label className="row" style={{ gap: 8 }}><span className="label">Stylist</span>
+            <Segmented label={tr('Add')} value={tab} onChange={(v) => { setTab(v); setTerm(''); }}
+              options={[{ value: 'services', label: tr('Services') }, { value: 'products', label: tr('Products') }, { value: 'custom', label: tr('Custom') }]} />
+            <label className="row" style={{ gap: 8 }}><span className="label">{tr('Stylist')}</span>
               <Select className="sm" style={{ width: 'auto', flex: '0 1 auto' }} value={defStaff} onChange={(e) => setDefStaff(e.target.value)}>
                 {activeTeam.map((s) => <option key={s.id} value={s.id}>{s.display_name}</option>)}
               </Select></label>
           </div>
-          {tab !== 'custom' && <div className="search"><Search size={18} /><input className="input" placeholder={`Search ${tab}`} value={term} onChange={(e) => setTerm(e.target.value)} /></div>}
+          {tab !== 'custom' && <div className="search"><Search size={18} /><input className="input" placeholder={tab === 'products' ? tr('Search products') : tr('Search services')} value={term} onChange={(e) => setTerm(e.target.value)} /></div>}
           {tab === 'services' && (
             <>
               {categories.length > 1 && (
                 <div className="chips">
-                  <button type="button" className="chip" aria-pressed={cat === 'all'} onClick={() => setCat('all')}>All</button>
+                  <button type="button" className="chip" aria-pressed={cat === 'all'} onClick={() => setCat('all')}>{tr('All')}</button>
                   {categories.map((c) => <button key={c.id} type="button" className="chip" aria-pressed={cat === c.id} onClick={() => setCat(c.id)}>{c.name}</button>)}
                 </div>
               )}
               {svcList.length ? (
                 <div className="menu-grid">{svcList.map((s) => (
-                  <button key={s.id} type="button" className="menu-tile" onClick={() => add('service', s)}><b>{s.name}</b><span>{formatINR(s.price_paise)} · {s.duration_min} min</span></button>
+                  <button key={s.id} type="button" className="menu-tile" onClick={() => add('service', s)}><b>{s.name}</b><span>{formatINR(s.price_paise)} · {tr('{0} min', s.duration_min)}</span></button>
                 ))}</div>
-              ) : <Empty title="No services found" />}
+              ) : <Empty title={tr('No services found')} />}
             </>
           )}
           {tab === 'products' && (products.isPending ? <Loading rows={2} /> : prodList.length ? (
             <div className="menu-grid">{prodList.map((p) => (
               <button key={p.id} type="button" className="menu-tile" onClick={() => add('product', p)}><b>{p.name}</b>
-                <span>{formatINR(p.price_paise)} · <span style={Number(p.stock_qty) <= Number(p.reorder_level) ? { color: 'var(--warn)' } : undefined}>{Number(p.stock_qty)} in stock</span></span></button>
+                <span>{formatINR(p.price_paise)} · <span style={Number(p.stock_qty) <= Number(p.reorder_level) ? { color: 'var(--warn)' } : undefined}>{tr('{0} in stock', Number(p.stock_qty))}</span></span></button>
             ))}</div>
-          ) : <Empty title="No retail products">Add products in Inventory to sell them here.</Empty>)}
+          ) : <Empty title={tr('No retail products')}>{tr('Add products in Inventory to sell them here.')}</Empty>)}
           {tab === 'custom' && (
             <form className="stack" onSubmit={(e) => { e.preventDefault(); add('custom', { name: customName.trim(), price_paise: toPaise(customPrice) }); setCustomName(''); setCustomPrice(''); }}>
               <div className="grid-2">
-                <Field label="Item"><input className="input" value={customName} onChange={(e) => setCustomName(e.target.value)} placeholder="e.g. Bridal trial" /></Field>
-                <Field label="Price (₹)"><input className="input" inputMode="decimal" value={customPrice} onChange={(e) => setCustomPrice(e.target.value)} /></Field>
+                <Field label={tr('Item')}><input className="input" value={customName} onChange={(e) => setCustomName(e.target.value)} placeholder={tr('e.g. Bridal trial')} /></Field>
+                <Field label={tr('Price (₹)')}><input className="input" inputMode="decimal" value={customPrice} onChange={(e) => setCustomPrice(e.target.value)} /></Field>
               </div>
-              <button className="btn" disabled={!customName.trim() || !toPaise(customPrice)}><Plus size={18} /> Add to bill</button>
+              <button className="btn" disabled={!customName.trim() || !toPaise(customPrice)}><Plus size={18} /> {tr('Add to bill')}</button>
             </form>
           )}
         </section>
 
         <section className="card stack lg cart">
-          <Field label="Client"><ClientPicker value={client} onChange={setClient} /></Field>
-          {!client && <p className="muted" style={{ marginTop: -14, fontSize: 'var(--t-sm)' }}>Optional — leave empty for a quick walk-in bill.</p>}
+          <Field label={tr('Client')}><ClientPicker value={client} onChange={setClient} /></Field>
+          {!client && <p className="muted" style={{ marginTop: -14, fontSize: 'var(--t-sm)' }}>{tr('Optional — leave empty for a quick walk-in bill.')}</p>}
 
           <div>
-            {!lines.length && <p className="muted" style={{ padding: '18px 0', textAlign: 'center' }}>Tap a service or product to add it.</p>}
+            {!lines.length && <p className="muted" style={{ padding: '18px 0', textAlign: 'center' }}>{tr('Tap a service or product to add it.')}</p>}
             {lines.map((l) => (
               <div key={l.k} className="cart-line">
                 <div className="cart-name"><b>{l.name}</b>
-                  <button type="button" className="btn ghost icon-btn" onClick={() => setLines((ls) => ls.filter((x) => x.k !== l.k))} aria-label={`Remove ${l.name}`}><X size={18} /></button></div>
+                  <button type="button" className="btn ghost icon-btn" onClick={() => setLines((ls) => ls.filter((x) => x.k !== l.k))} aria-label={tr('Remove {0}', l.name)}><X size={18} /></button></div>
                 <div className="cart-boxes">
-                  <Select className="sm" value={l.staff_id ?? ''} onChange={(e) => upd(l.k, { staff_id: e.target.value || null })} aria-label="Done by">
-                    <option value="">No staff</option>
+                  <Select className="sm" value={l.staff_id ?? ''} onChange={(e) => upd(l.k, { staff_id: e.target.value || null })} aria-label={tr('Done by')}>
+                    <option value="">{tr('No staff')}</option>
                     {activeTeam.map((s) => <option key={s.id} value={s.id}>{s.display_name}</option>)}
                   </Select>
-                  {l.kind === 'product' && <input className="input sm qty num" type="number" min={1} value={l.qty} aria-label="Quantity"
+                  {l.kind === 'product' && <input className="input sm qty num" type="number" min={1} value={l.qty} aria-label={tr('Quantity')}
                     onChange={(e) => upd(l.k, { qty: Math.max(1, parseInt(e.target.value) || 1) })} />}
-                  <input className="input sm price num" inputMode="decimal" defaultValue={paiseToInput(l.unit_price_paise)} aria-label="Price"
+                  <input className="input sm price num" inputMode="decimal" defaultValue={paiseToInput(l.unit_price_paise)} aria-label={tr('Price')}
                     onBlur={(e) => upd(l.k, { unit_price_paise: toPaise(e.target.value) })} />
                 </div>
               </div>
@@ -208,45 +210,45 @@ export function NewBillPage() {
           {lines.length > 0 && (
             <>
               <div className="grid-2">
-                <Field label="Discount">
+                <Field label={tr('Discount')}>
                   <div className="row discount">
                     <input className="input num" inputMode="decimal" placeholder="0" value={discVal} onChange={(e) => setDiscVal(e.target.value)} />
-                    <Segmented label="Discount type" value={discMode} onChange={setDiscMode} options={[{ value: 'amt', label: '₹' }, { value: 'pct', label: '%' }]} />
+                    <Segmented label={tr('Discount type')} value={discMode} onChange={setDiscMode} options={[{ value: 'amt', label: '₹' }, { value: 'pct', label: '%' }]} />
                   </div>
                 </Field>
-                <Field label="Tip"><input className="input num" inputMode="decimal" placeholder="0" value={tip} onChange={(e) => setTip(e.target.value)} /></Field>
+                <Field label={tr('Tip')}><input className="input num" inputMode="decimal" placeholder="0" value={tip} onChange={(e) => setTip(e.target.value)} /></Field>
               </div>
               <div className="stack" style={{ gap: 6 }}>
-                <div className="total-line"><span className="muted">Subtotal</span><span className="num">{formatINR(t.sub)}</span></div>
-                {t.disc > 0 && <div className="total-line"><span className="muted">Discount</span><span className="num">−{formatINR(t.disc)}</span></div>}
-                {t.byRate.map((r) => <div key={r.rate_bp} className="total-line"><span className="muted">GST {r.rate_bp / 100}%{salon.prices_include_tax ? ' (included)' : ''}</span><span className="num">{formatINR(r.tax)}</span></div>)}
-                {toPaise(tip) > 0 && <div className="total-line"><span className="muted">Tip</span><span className="num">{formatINR(toPaise(tip))}</span></div>}
-                <div className="total-line big"><span>Total</span><span className="num">{formatINR(t.due)}</span></div>
+                <div className="total-line"><span className="muted">{tr('Subtotal')}</span><span className="num">{formatINR(t.sub)}</span></div>
+                {t.disc > 0 && <div className="total-line"><span className="muted">{tr('Discount')}</span><span className="num">−{formatINR(t.disc)}</span></div>}
+                {t.byRate.map((r) => <div key={r.rate_bp} className="total-line"><span className="muted">GST {r.rate_bp / 100}%{salon.prices_include_tax ? ` (${tr('included')})` : ''}</span><span className="num">{formatINR(r.tax)}</span></div>)}
+                {toPaise(tip) > 0 && <div className="total-line"><span className="muted">{tr('Tip')}</span><span className="num">{formatINR(toPaise(tip))}</span></div>}
+                <div className="total-line big"><span>{tr('Total')}</span><span className="num">{formatINR(t.due)}</span></div>
               </div>
-              <div className="field"><span>Payment</span>
+              <div className="field"><span>{tr('Payment')}</span>
                 {pays.map((p, i) => (
                   <div key={i} className="row">
                     <Select style={{ width: 'auto', flex: '1 1 6em' }} value={p.method} onChange={(e) => setPays(pays.map((x, j) => (j === i ? { ...x, method: e.target.value as Method } : x)))}>
-                      {METHODS.map((m) => <option key={m} value={m}>{METHOD_LABEL[m]}</option>)}
+                      {METHODS.map((m) => <option key={m} value={m}>{trx(METHOD_LABEL[m])}</option>)}
                     </Select>
                     <span className="row" style={{ flex: '1 1 8em', flexWrap: 'nowrap' }}>
-                    <input className="input num" inputMode="decimal" value={p.amount} onChange={(e) => setPays(pays.map((x, j) => (j === i ? { ...x, amount: e.target.value } : x)))} aria-label="Amount" style={{ flex: 1, minWidth: 0 }} />
-                    {pays.length > 1 && <button type="button" className="btn ghost icon-btn" onClick={() => setPays(pays.filter((_, j) => j !== i))} aria-label="Remove payment"><X size={18} /></button>}</span>
+                    <input className="input num" inputMode="decimal" value={p.amount} onChange={(e) => setPays(pays.map((x, j) => (j === i ? { ...x, amount: e.target.value } : x)))} aria-label={tr('Amount')} style={{ flex: 1, minWidth: 0 }} />
+                    {pays.length > 1 && <button type="button" className="btn ghost icon-btn" onClick={() => setPays(pays.filter((_, j) => j !== i))} aria-label={tr('Remove payment')}><X size={18} /></button>}</span>
                   </div>
                 ))}
                 <div className="row" style={{ justifyContent: 'space-between' }}>
-                  <button type="button" className="btn ghost small" onClick={() => setPays([...pays, { method: 'cash', amount: paiseToInput(Math.max(t.due - paid, 0)) }])}><Plus size={16} /> Split payment</button>
-                  <span className={paid < t.due ? 'amount-due' : 'muted'} style={{ fontSize: 'var(--t-sm)' }}>{paid < t.due ? `${formatINR(t.due - paid)} will be due` : paid > t.due ? 'More than the bill' : 'Fully paid'}</span>
+                  <button type="button" className="btn ghost small" onClick={() => setPays([...pays, { method: 'cash', amount: paiseToInput(Math.max(t.due - paid, 0)) }])}><Plus size={16} /> {tr('Split payment')}</button>
+                  <span className={paid < t.due ? 'amount-due' : 'muted'} style={{ fontSize: 'var(--t-sm)' }}>{paid < t.due ? tr('{0} will be due', formatINR(t.due - paid)) : paid > t.due ? tr('More than the bill') : tr('Fully paid')}</span>
                 </div>
               </div>
               {salon.upi_id && upi > 0 && (qr
                 ? <UpiQr vpa={salon.upi_id} name={salon.name} paise={upi} note={`${salon.name} bill`} />
-                : <button type="button" className="btn block" onClick={() => setQr(true)}><QrCode size={18} /> Show UPI code for {formatINR(upi)}</button>)}
-              {needsClient && <Notice tone="warn">Choose the client above to leave a balance due.</Notice>}
-              <Field label="Note on bill (optional)"><input className="input" value={notes} onChange={(e) => setNotes(e.target.value)} /></Field>
-              {save.error && <Notice tone="bad">{errorMessage(save.error)}</Notice>}
+                : <button type="button" className="btn block" onClick={() => setQr(true)}><QrCode size={18} /> {tr('Show UPI code for {0}', formatINR(upi))}</button>)}
+              {needsClient && <Notice tone="warn">{tr('Choose the client above to leave a balance due.')}</Notice>}
+              <Field label={tr('Note on bill (optional)')}><input className="input" value={notes} onChange={(e) => setNotes(e.target.value)} /></Field>
+              {save.error && <Notice tone="bad">{sayError(save.error)}</Notice>}
               <button className="btn primary block xl" disabled={save.isPending || paid > t.due || needsClient} onClick={() => save.mutate()}>
-                {save.isPending ? <span className="spinner" /> : `Complete bill · ${formatINR(t.due)}`}
+                {save.isPending ? <span className="spinner" /> : `${tr('Complete bill')} · ${formatINR(t.due)}`}
               </button>
             </>
           )}

@@ -9,11 +9,12 @@ import { addDays, dateOf, dayOfWeek, formatDay, formatTime, minutesOfDay, time12
 import { errorMessage } from '../../lib/errors';
 import { formatINR } from '../../lib/money';
 import { rpc, supabase } from '../../lib/supabase';
-import { useView } from '../../lib/view';
+import { useView, useLang } from '../../lib/view';
 import { useText } from '../easy/text';
 import { EasyBook } from '../easy/EasyBook';
 import { EasyDay } from '../easy/EasyDay';
 import { type Appointment, type Staff, type TimeOff } from '../../lib/types';
+import { tr, count, sayError } from '../../lib/tr';
 
 /** px per hour, growing with the phone's own "larger text" setting so the words still fit. */
 const textScale = () => Math.max(1, (parseFloat(getComputedStyle(document.documentElement).fontSize) || 16) / 16);
@@ -36,6 +37,7 @@ function lanes(list: Appointment[], hh: number) {
 
 /** One booking on the calendar. A long name wraps; where only one line fits it becomes "Aleyamma K.". Lines that don't fit are left out whole, never cut. */
 function Block({ a, tz, style, onOpen }: { a: Appointment; tz: string; style: CSSProperties; onOpen: () => void }) {
+  useLang();
   const box = useRef<HTMLButtonElement>(null), name = useRef<HTMLElement>(null);
   const full = a.clients?.full_name ?? '';
   const [first, second] = full.split(/\s+/);
@@ -63,6 +65,7 @@ const hhmm = (m: number) => `${String(Math.floor(m / 60)).padStart(2, '0')}:${St
 const CLOSED = ['cancelled', 'no_show'];
 
 export function CalendarPage() {
+  useLang();
   const [view] = useView();
   const { t, w } = useText();
   const { salon, can } = useSalon();
@@ -138,37 +141,37 @@ export function CalendarPage() {
         {closedDay && <Notice tone="info">{t('closedDay')}{closedDay.reason ? `: ${closedDay.reason}` : ''}.</Notice>}
         <EasyDay date={date} list={list} onDate={(d) => set('d', d)} onOpen={(id) => set('a', id)} onNew={() => setForm({ date })} onLeave={() => setLeaving(true)} /></>) : <>
       <div className="page-head">
-        <h1>Calendar</h1>
+        <h1>{tr('Calendar')}</h1>
         {can('calendar.manage') && (
-          <button className="btn primary" onClick={() => setForm({ date })} aria-label="New appointment">
-            <CalendarPlus size={18} /> <span className="btn-text">New appointment</span>
+          <button className="btn primary" onClick={() => setForm({ date })} aria-label={tr('New appointment')}>
+            <CalendarPlus size={18} /> <span className="btn-text">{tr('New appointment')}</span>
           </button>
         )}
       </div>
 
       <div className="cal-bar">
         <span className="day-title">{formatDay(date, { weekday: 'long', day: 'numeric', month: 'short' })}</span>
-        <button className="btn icon-btn" onClick={() => set('d', addDays(date, -1))} aria-label="Previous day"><ChevronLeft size={20} /></button>
-        <button className="btn small" disabled={isToday} onClick={() => set('d', null)}>Today</button>
-        <button className="btn icon-btn" onClick={() => set('d', addDays(date, 1))} aria-label="Next day"><ChevronRight size={20} /></button>
-        <input type="date" className="input" value={date} onChange={(e) => e.target.value && set('d', e.target.value)} aria-label="Pick a date" />
-        <Select style={{ width: 'auto', minHeight: 42 }} value={staffFilter} onChange={(e) => setStaffFilter(e.target.value)} aria-label="Team member">
-          <option value="">Whole team</option>
+        <button className="btn icon-btn" onClick={() => set('d', addDays(date, -1))} aria-label={tr('Previous day')}><ChevronLeft size={20} /></button>
+        <button className="btn small" disabled={isToday} onClick={() => set('d', null)}>{tr('Today')}</button>
+        <button className="btn icon-btn" onClick={() => set('d', addDays(date, 1))} aria-label={tr('Next day')}><ChevronRight size={20} /></button>
+        <input type="date" className="input" value={date} onChange={(e) => e.target.value && set('d', e.target.value)} aria-label={tr('Pick a date')} />
+        <Select style={{ width: 'auto', minHeight: 42 }} value={staffFilter} onChange={(e) => setStaffFilter(e.target.value)} aria-label={tr('Team member')}>
+          <option value="">{tr('Whole team')}</option>
           {activeTeam.filter((s) => s.bookable).map((s) => <option key={s.id} value={s.id}>{s.display_name}</option>)}
         </Select>
-        {can('calendar.manage') && <button className="btn small" onClick={() => setLeaving(true)}><CalendarOff size={16} /> Leave</button>}
+        {can('calendar.manage') && <button className="btn small" onClick={() => setLeaving(true)}><CalendarOff size={16} /> {tr('Leave')}</button>}
       </div>
 
       <div className="cal-summary">
-        <span className="badge neutral">{(() => { const n = list.filter((a) => !CLOSED.includes(a.status)).length; return `${n} appointment${n === 1 ? '' : 's'}`; })()}</span>
+        <span className="badge neutral">{(() => { const n = list.filter((a) => !CLOSED.includes(a.status)).length; return count(n, '{0} appointment', '{0} appointments'); })()}</span>
         {(['booked', 'confirmed', 'arrived', 'in_service', 'completed', 'cancelled', 'no_show'] as const).filter((k) => counts[k]).map((k) => (
           <span key={k} className="row" style={{ gap: 4 }}><StatusBadge status={k} /><span className="muted num" style={{ fontSize: 'var(--t-sm)' }}>{counts[k]}</span></span>
         ))}
       </div>
 
-      {closedDay && <Notice tone="info">Salon closed{closedDay.reason ? `: ${closedDay.reason}` : ''}. Online booking is off for this time.</Notice>}
-      {appts.error ? <Notice tone="bad">{errorMessage(appts.error)}</Notice> : (appts.isPending || catLoading) ? <Loading rows={6} /> : !cols.length ? (
-        <div className="card"><Empty title="No bookable team members">Add stylists in <Link to={`/s/${salon.slug}/team`}>Team</Link> to start booking.</Empty></div>
+      {closedDay && <Notice tone="info">{tr('Salon closed')}{closedDay.reason ? `: ${closedDay.reason}` : ''}. {tr('Online booking is off for this time.')}</Notice>}
+      {appts.error ? <Notice tone="bad">{sayError(appts.error)}</Notice> : (appts.isPending || catLoading) ? <Loading rows={6} /> : !cols.length ? (
+        <div className="card"><Empty title={tr('No bookable team members')}>{tr('Add stylists to start booking.')} <Link to={`/s/${salon.slug}/team`}>{tr('Team')}</Link></Empty></div>
       ) : (
         <div className="cal" ref={scroller} style={{ ['--hh' as string]: `${HH}px` }}>
           <div className="cal-head" style={{ minWidth: calW }}>
@@ -215,6 +218,7 @@ export function CalendarPage() {
 export type FormInit = { id?: string; client?: ClientLite | null; staff_id?: string; date?: string; time?: string; service_ids?: string[]; notes?: string };
 
 export function AppointmentSheet({ init, onClose, onSaved }: { init: FormInit; onClose: () => void; onSaved: (date: string) => void }) {
+  useLang();
   const { salon } = useSalon();
   const { bookable, services } = useCatalog();
   const { t, of, w } = useText();
@@ -284,6 +288,7 @@ export function AppointmentSheet({ init, onClose, onSaved }: { init: FormInit; o
 }
 
 function AppointmentDetail({ a, onClose, onEdit }: { a: Appointment; onClose: () => void; onEdit: () => void }) {
+  useLang();
   const { t, of, w } = useText();
   const { salon, can } = useSalon();
   const { team } = useCatalog();
@@ -361,6 +366,7 @@ function AppointmentDetail({ a, onClose, onEdit }: { a: Appointment; onClose: ()
 
 /** Staff leave and salon holidays. Blocks the time on the calendar and online. */
 function LeaveSheet({ date, onClose }: { date: string; onClose: () => void }) {
+  useLang();
   const { salon, me } = useSalon();
   const { t, w } = useText();
   const { activeTeam, staffName } = useCatalog();

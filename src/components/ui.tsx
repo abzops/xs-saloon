@@ -4,6 +4,7 @@ import { createPortal } from 'react-dom';
 import { Link, type LinkProps } from 'react-router';
 import { setTransition } from '../lib/motion';
 import { project, rubberband, Spring, SPRING, VelocityTracker } from '../lib/spring';
+import { tr, trx } from '../lib/tr';
 
 /* ---------- Sheet ----------
    Phones: an iOS-style bottom sheet driven by springs. It tracks the finger
@@ -169,7 +170,7 @@ export function Sheet({ title, onClose, onClosing, children, instant = false }: 
           <span className="handle" aria-hidden />
           <div className="sheet-head">
             <h2>{title}</h2>
-            <button className="btn ghost icon-btn" onClick={() => close()} aria-label="Close" data-close>
+            <button className="btn ghost icon-btn" onClick={() => close()} aria-label={tr('Close')} data-close>
               <X size={20} />
             </button>
           </div>
@@ -254,7 +255,7 @@ const STATUS: Record<string, { label: string; tone: string }> = {
 
 export function StatusBadge({ status, label }: { status: string; label?: string }) {
   const s = STATUS[status] ?? { label: status, tone: 'neutral' };
-  return <span className={`badge ${s.tone}`}>{label ?? s.label}</span>;
+  return <span className={`badge ${s.tone}`}>{label ?? trx(s.label)}</span>;
 }
 
 export function Notice({ tone = 'info', children }: { tone?: 'info' | 'warn' | 'bad' | 'ok'; children: ReactNode }) {
@@ -278,7 +279,7 @@ export function Empty({ title, children }: { title: string; children?: ReactNode
 
 export function Loading({ rows = 4 }: { rows?: number }) {
   return (
-    <div className="stack" aria-busy="true" aria-label="Loading">
+    <div className="stack" aria-busy="true" aria-label={tr('Loading')}>
       {Array.from({ length: rows }, (_, i) => (
         <div key={i} className="skeleton" style={{ height: 56 }} />
       ))}

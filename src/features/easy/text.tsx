@@ -1,6 +1,5 @@
-// Words for the popups and the bill page. They are shared by both views: Easy view shows the chosen
-// language, Full view stays in English. {0} is filled in by the caller.
-import { useMenuWords } from './words';
+// Words for the popups and the bill page. They are shared by both views. {0} is filled in by the caller.
+import { useWords } from './words';
 
 const T = {
   appointment: ['Appointment', 'ബുക്കിങ്'], newClient: ['New client', 'പുതിയ ആൾ'], call: ['Call', 'വിളിക്കുക'], when: ['When', 'എപ്പോൾ'], with: ['With', 'ചെയ്യുന്നത്'], min: ['{0} min', '{0} മിനിറ്റ്'],
@@ -36,7 +35,7 @@ export type TextKey = keyof typeof T;
 const fill = (s: string, v: (string | number)[]) => v.reduce<string>((a, x, i) => a.replace(`{${i}}`, String(x)), s);
 
 export function useText() {
-  const w = useMenuWords();
+  const w = useWords();
   const i = w.locale === 'ml-IN' ? 1 : 0;
   const t = (k: TextKey, ...v: (string | number)[]) => fill(T[k][i], v);
   /** For words that come from the database, such as a status; unknown ones are shown as they are. */

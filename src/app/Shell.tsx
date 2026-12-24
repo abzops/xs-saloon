@@ -9,7 +9,8 @@ import { setTransition } from '../lib/motion';
 import { planAccess, planName } from '../lib/plan';
 import { supabase } from '../lib/supabase';
 import { useView } from '../lib/view';
-import { useMenuWords, useWords } from '../features/easy/words';
+import { useWords } from '../features/easy/words';
+import { tr } from '../lib/tr';
 import { useSalon } from './salon';
 
 type NavItem = { to: string; label: string; icon: ComponentType<{ size?: number; strokeWidth?: number }>; perm?: string };
@@ -34,10 +35,9 @@ export function Shell() {
   const { salon, role, can, canWrite, subscription } = useSalon();
   const [more, setMore] = useState(false);
   const [view, setView] = useView();
-  const w = useMenuWords();
-  const own = useWords(); // the way back to Easy view stays in the person's language
+  const w = useWords();
   const easy = view === 'easy';
-  const say = (label: string) => (easy ? ({ Home: w.home, Calendar: w.bookings, Sales: w.bills, Clients: w.clients, Services: w.services, Team: w.team, Inventory: w.stock, Reports: w.reports, Settings: w.settings } as Record<string, string>)[label] ?? label : label);
+  const say = (label: string) => (({ Home: w.home, Calendar: easy ? w.bookings : tr('Calendar'), Sales: easy ? w.bills : tr('Sales'), Clients: w.clients, Services: w.services, Team: w.team, Inventory: w.stock, Reports: w.reports, Settings: w.settings } as Record<string, string>)[label] ?? label);
   const swap = () => { setView(easy ? 'full' : 'easy'); setMore(false); };
   // Only the signed-in app changes size, never the public pages.
   useEffect(() => { document.documentElement.dataset.view = view; return () => { delete document.documentElement.dataset.view; }; }, [view]);
@@ -78,7 +78,7 @@ export function Shell() {
   return (
     <div className="shell">
       {/* Laptop and tablet landscape: full sidebar. Tablet portrait: icon rail. */}
-      <nav className="sidebar" aria-label="Main">
+      <nav className="sidebar" aria-label={tr('Main menu')}>
         <Logo onDark width={148} className="logo full" />
         <img className="rail-mark" src={markOnDark} alt="Xelorsoft" width={36} height={36} />
         <div className="gym-block">
@@ -92,7 +92,7 @@ export function Shell() {
           </NavLink>
         ))}
         <div className="grow" />
-        <button className="signout" onClick={swap} title={easy ? own.fullView : own.easyView}><ALargeSmall size={20} strokeWidth={1.9} /> <span className="nav-label">{easy ? own.fullView : own.easyView}</span></button>
+        <button className="signout" onClick={swap} title={easy ? w.fullView : w.easyView}><ALargeSmall size={20} strokeWidth={1.9} /> <span className="nav-label">{easy ? w.fullView : w.easyView}</span></button>
         <AppearanceButton className="signout" />
         <button className="signout" onClick={() => supabase.auth.signOut()} title={w.signOut}>
           <LogOut size={20} strokeWidth={1.9} /> <span className="nav-label">{w.signOut}</span>
@@ -117,7 +117,7 @@ export function Shell() {
       </div>
 
       {/* Phone: iOS-style tab bar */}
-      <nav className="tabbar" aria-label="Main" ref={tabbar}>
+      <nav className="tabbar" aria-label={tr('Main menu')} ref={tabbar}>
         <span className="tab-indicator" ref={indicator} aria-hidden />
         {primary.map((n) => (
           <NavLink key={n.label} to={link(n)} end={!n.to} onClick={tab}>
@@ -145,7 +145,7 @@ export function Shell() {
             ))}
             <li>
               <button className="item" onClick={swap}>
-                <ALargeSmall size={20} /> <span className="main-col"><span className="title">{easy ? own.fullView : own.easyView}</span></span>
+                <ALargeSmall size={20} /> <span className="main-col"><span className="title">{easy ? w.fullView : w.easyView}</span></span>
               </button>
             </li>
             <li>

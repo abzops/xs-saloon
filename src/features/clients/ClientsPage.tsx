@@ -5,10 +5,11 @@ import { useNavigate, useSearchParams } from 'react-router';
 import { useRefresh, useSalon } from '../../app/salon';
 import { Collapse, Empty, Field, Loading, Notice, PushLink, Segmented, Sheet, initials, useToast, Select } from '../../components/ui';
 import { todayInSalon } from '../../lib/dates';
-import { errorMessage } from '../../lib/errors';
 import { formatINR } from '../../lib/money';
 import { rpc, supabase } from '../../lib/supabase';
 import type { Client } from '../../lib/types';
+import { tr, trx, count, sayError } from '../../lib/tr';
+import { useLang } from '../../lib/view';
 
 type Filter = 'all' | 'new' | 'regular' | 'lapsed' | 'birthday';
 const FILTERS: { value: Filter; label: string }[] = [
@@ -17,16 +18,17 @@ const FILTERS: { value: Filter; label: string }[] = [
 ];
 
 export function lastSeen(iso: string | null) {
-  if (!iso) return 'No visits yet';
+  if (!iso) return tr('No visits yet');
   const d = (Date.now() - Date.parse(iso)) / 864e5;
-  if (d < 1) return 'Today';
-  if (d < 2) return 'Yesterday';
-  if (d < 30) return `${Math.floor(d)} days ago`;
-  if (d < 365) return `${Math.floor(d / 30)} mo ago`;
-  return `${Math.floor(d / 365)} yr ago`;
+  if (d < 1) return tr('Today');
+  if (d < 2) return tr('Yesterday');
+  if (d < 30) return tr('{0} days ago', Math.floor(d));
+  if (d < 365) return tr('{0} mo ago', Math.floor(d / 30));
+  return tr('{0} yr ago', Math.floor(d / 365));
 }
 
 export function ClientsPage() {
+  useLang();
   const { salon, can } = useSalon();
   const [params, setParams] = useSearchParams();
   const filter = (params.get('filter') as Filter) || 'all';
@@ -58,18 +60,18 @@ export function ClientsPage() {
   return (
     <div className="stack lg">
       <div className="page-head">
-        <h1>Clients</h1>
-        {can('clients.manage') && <button className="btn primary" onClick={() => setAdding(true)} aria-label="Add client"><Plus size={18} /> <span className="btn-text">Add client</span></button>}
+        <h1>{tr('Clients')}</h1>
+        {can('clients.manage') && <button className="btn primary" onClick={() => setAdding(true)} aria-label={tr('Add client')}><Plus size={18} /> <span className="btn-text">{tr('Add client')}</span></button>}
       </div>
       <div className="stack">
         <div className="search"><Search size={18} />
-          <input className="input" type="search" placeholder="Name or phone" value={search} onChange={(e) => setSearch(e.target.value)} aria-label="Search clients" /></div>
-        <div className="scroll-x"><Segmented label="Filter clients" value={filter} options={FILTERS}
+          <input className="input" type="search" placeholder={tr('Name or phone')} value={search} onChange={(e) => setSearch(e.target.value)} aria-label={tr('Search clients')} /></div>
+        <div className="scroll-x"><Segmented label={tr('Filter clients')} value={filter} options={FILTERS.map((x) => ({ ...x, label: trx(x.label) }))}
           onChange={(v) => setParams((p) => { p.set('filter', v); return p; }, { replace: true })} /></div>
       </div>
-      {clients.isPending ? <Loading /> : clients.error ? <Notice tone="bad">{errorMessage(clients.error)}</Notice> : clients.data.length === 0 ? (
-        <div className="card"><Empty title={search ? 'No clients match' : 'No clients here yet'}>
-          {!search && filter === 'all' && <p>Clients are added when you book or bill — or add one now.</p>}</Empty></div>
+      {clients.isPending ? <Loading /> : clients.error ? <Notice tone="bad">{sayError(clients.error)}</Notice> : clients.data.length === 0 ? (
+        <div className="card"><Empty title={search ? tr('No clients match') : tr('No clients here yet')}>
+          {!search && filter === 'all' && <p>{tr('Clients are added when you book or bill — or add one now.')}</p>}</Empty></div>
       ) : (
         <ul className="list card flush">
           {clients.data.map((c) => (
@@ -78,7 +80,7 @@ export function ClientsPage() {
                 <span className="avatar" aria-hidden>{initials(c.full_name)}</span>
                 <span className="main-col">
                   <span className="title">{c.full_name}{c.tags.includes('VIP') && <span className="tag" style={{ marginLeft: 8 }}>VIP</span>}</span>
-                  <span className="meta"><span>{c.phone}</span><span>{c.visit_count} visit{c.visit_count === 1 ? '' : 's'}</span></span>
+                  <span className="meta"><span>{c.phone}</span><span>{count(c.visit_count, '{0} visit', '{0} visits')}</span></span>
                 </span>
                 <span className="end-col">
                   {(can('billing.create') || can('reports.view')) && <b className="num">{formatINR(c.total_spent_paise)}</b>}
@@ -89,8 +91,8 @@ export function ClientsPage() {
           ))}
         </ul>
       )}
-      {clients.data?.length === 300 && <p className="muted">Showing the first 300. Search to narrow down.</p>}
-      {adding && <Sheet title="New client" onClose={() => setAdding(false)}>
+      {clients.data?.length === 300 && <p className="muted">{tr('Showing the first 300. Search to narrow down.')}</p>}
+      {adding && <Sheet title={tr('New client')} onClose={() => setAdding(false)}>
         <ClientForm onDone={(id) => { setAdding(false); if (id) navigate(`${base}/clients/${id}`); }} />
       </Sheet>}
     </div>
@@ -98,6 +100,7 @@ export function ClientsPage() {
 }
 
 export function ClientForm({ client, onDone }: { client?: Client; onDone: (id?: string) => void }) {
+  useLang();
   const { salon } = useSalon();
   const refresh = useRefresh();
   const toast = useToast();
@@ -114,29 +117,29 @@ export function ClientForm({ client, onDone }: { client?: Client; onDone: (id?: 
       p_gender: f.gender || null, p_date_of_birth: f.date_of_birth || null, p_anniversary: f.anniversary || null, p_notes: f.notes || null,
       p_tags: f.tags.split(',').map((t) => t.trim()).filter(Boolean), p_source: 'walk_in', p_marketing_opt_in: f.marketing_opt_in,
     }),
-    onSuccess: async (id) => { await refresh('clients', 'client', 'dashboard'); toast('Client saved'); onDone(id); },
+    onSuccess: async (id) => { await refresh('clients', 'client', 'dashboard'); toast(tr('Client saved')); onDone(id); },
   });
   return (
     <form className="stack lg" onSubmit={(e) => { e.preventDefault(); save.mutate(); }}>
-      <Field label="Full name"><input className="input" value={f.full_name} onChange={set('full_name')} autoComplete="off" /></Field>
-      <Field label="Phone" hint="10-digit mobile; +91 is added automatically"><input className="input" inputMode="tel" value={f.phone} onChange={set('phone')} /></Field>
-      {!client && <button type="button" className="btn ghost small" style={{ justifySelf: 'start' }} onClick={() => setMore((v) => !v)}>{more ? 'Fewer details' : 'More details'}</button>}
+      <Field label={tr('Full name')}><input className="input" value={f.full_name} onChange={set('full_name')} autoComplete="off" /></Field>
+      <Field label={tr('Phone')} hint={tr('10-digit mobile; +91 is added automatically')}><input className="input" inputMode="tel" value={f.phone} onChange={set('phone')} /></Field>
+      {!client && <button type="button" className="btn ghost small" style={{ justifySelf: 'start' }} onClick={() => setMore((v) => !v)}>{more ? tr('Fewer details') : tr('More details')}</button>}
       <Collapse open={more}>
         <div className="stack lg">
-          <Field label="Email"><input className="input" type="email" value={f.email} onChange={set('email')} /></Field>
-          <Field label="Gender"><Select value={f.gender} onChange={set('gender')}><option value="">—</option><option value="female">Female</option><option value="male">Male</option><option value="other">Other</option></Select></Field>
+          <Field label={tr('Email')}><input className="input" type="email" value={f.email} onChange={set('email')} /></Field>
+          <Field label={tr('Gender')}><Select value={f.gender} onChange={set('gender')}><option value="">—</option><option value="female">{tr('Female')}</option><option value="male">{tr('Male')}</option><option value="other">{tr('Other')}</option></Select></Field>
           <div className="grid-2">
-            <Field label="Birthday"><input className="input" type="date" value={f.date_of_birth} onChange={set('date_of_birth')} /></Field>
-            <Field label="Anniversary"><input className="input" type="date" value={f.anniversary} onChange={set('anniversary')} /></Field>
+            <Field label={tr('Birthday')}><input className="input" type="date" value={f.date_of_birth} onChange={set('date_of_birth')} /></Field>
+            <Field label={tr('Anniversary')}><input className="input" type="date" value={f.anniversary} onChange={set('anniversary')} /></Field>
           </div>
-          <Field label="Tags" hint="Comma separated, e.g. VIP, Bridal"><input className="input" value={f.tags} onChange={set('tags')} /></Field>
-          <Field label="Notes"><textarea className="input" rows={3} value={f.notes} onChange={set('notes')} placeholder="Hair type, colour formula, allergies…" /></Field>
+          <Field label={tr('Tags')} hint={tr('Comma separated, e.g. VIP, Bridal')}><input className="input" value={f.tags} onChange={set('tags')} /></Field>
+          <Field label={tr('Notes')}><textarea className="input" rows={3} value={f.notes} onChange={set('notes')} placeholder={tr('Hair type, colour formula, allergies…')} /></Field>
           <label className="check-row" style={{ padding: 0 }}><input type="checkbox" checked={f.marketing_opt_in} onChange={(e) => setF({ ...f, marketing_opt_in: e.target.checked })} />
-            <span className="grow">Happy to receive offers on WhatsApp</span></label>
+            <span className="grow">{tr('Happy to receive offers on WhatsApp')}</span></label>
         </div>
       </Collapse>
-      {save.error && <Notice tone="bad">{errorMessage(save.error)}</Notice>}
-      <button className="btn primary block xl" disabled={save.isPending || !f.full_name.trim() || f.phone.replace(/\D/g, '').length < 10}>Save client</button>
+      {save.error && <Notice tone="bad">{sayError(save.error)}</Notice>}
+      <button className="btn primary block xl" disabled={save.isPending || !f.full_name.trim() || f.phone.replace(/\D/g, '').length < 10}>{tr('Save client')}</button>
     </form>
   );
 }

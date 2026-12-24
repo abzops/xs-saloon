@@ -4,21 +4,25 @@ import { useId, useState, type FormEvent, type ReactNode } from 'react';
 import { Link, Navigate, useNavigate, useSearchParams } from 'react-router';
 import { useAuth } from '../../app/auth';
 import { Collapse, Logo, Notice, Segmented, useToast } from '../../components/ui';
-import { errorMessage } from '../../lib/errors';
+import { LangSwitch } from '../../components/LangSwitch';
 import { isUsername, loginEmail } from '../../lib/staffLogin';
 import { linkError, rpc, supabase } from '../../lib/supabase';
 import './auth.css';
+import { tr, sayError } from '../../lib/tr';
+import { useLang } from '../../lib/view';
 
 const appUrl = () => new URL(import.meta.env.BASE_URL, window.location.origin).toString();
 const icon = `${import.meta.env.BASE_URL}brand/icon-512.png`;
 
 /** Apple-style centred column: app icon, large title, grouped fields. */
 function AuthLayout({ children, back = true }: { children: ReactNode; back?: boolean }) {
+  useLang();
   return (
     <div className="ios-auth">
-      {back && (
-        <Link className="ios-back" to="/" aria-label="Back to home"><ChevronLeft size={22} /> Home</Link>
-      )}
+      <div className="ios-top">
+        {back && <Link className="ios-back" to="/" aria-label={tr('Back to home')}><ChevronLeft size={22} /> {tr('Home')}</Link>}
+        <LangSwitch />
+      </div>
       <main className="ios-auth-col">
         <img className="app-icon" src={icon} alt="XS Salon" width={76} height={76} />
         {children}
@@ -33,6 +37,7 @@ function Row({ label, type = 'text', value, onChange, autoComplete, inputMode, t
   label: string; type?: string; value: string; onChange: (v: string) => void; autoComplete?: string;
   inputMode?: 'email' | 'tel' | 'text'; trailing?: ReactNode; tabIndex?: number;
 }) {
+  useLang();
   const id = useId();
   return (
     <div className="g-row">
@@ -47,11 +52,12 @@ function Row({ label, type = 'text', value, onChange, autoComplete, inputMode, t
 function PasswordRow({ value, onChange, autoComplete, tabIndex }: {
   value: string; onChange: (v: string) => void; autoComplete: string; tabIndex?: number;
 }) {
+  useLang();
   const [show, setShow] = useState(false);
   return (
-    <Row label="Password" type={show ? 'text' : 'password'} value={value} onChange={onChange} autoComplete={autoComplete} tabIndex={tabIndex}
+    <Row label={tr('Password')} type={show ? 'text' : 'password'} value={value} onChange={onChange} autoComplete={autoComplete} tabIndex={tabIndex}
       trailing={
-        <button type="button" className="g-eye" onClick={() => setShow((s) => !s)} aria-label={show ? 'Hide password' : 'Show password'} tabIndex={tabIndex}>
+        <button type="button" className="g-eye" onClick={() => setShow((s) => !s)} aria-label={show ? tr('Hide password') : tr('Show password')} tabIndex={tabIndex}>
           {show ? <EyeOff size={19} /> : <Eye size={19} />}
         </button>
       } />
@@ -59,6 +65,7 @@ function PasswordRow({ value, onChange, autoComplete, tabIndex }: {
 }
 
 export function LoginPage() {
+  useLang();
   const { session } = useAuth();
   const [params] = useSearchParams();
   const [mode, setMode] = useState<'signin' | 'signup' | 'reset'>(params.get('mode') === 'signup' ? 'signup' : 'signin');
@@ -89,23 +96,23 @@ export function LoginPage() {
           options: { data: { display_name: name.trim() }, emailRedirectTo: appUrl() },
         });
         if (error) throw error;
-        if (!data.session) setSent(`Check ${email.trim()} for a confirmation link, then sign in.`);
+        if (!data.session) setSent(tr('Check {0} for a confirmation link, then sign in.', email.trim()));
       } else {
         if (isUsername(email)) throw new Error('With a username, the salon owner gives you a new password. Ask them.');
         const { error } = await supabase.auth.resetPasswordForEmail(email.trim(), { redirectTo: appUrl() });
         if (error) throw error;
-        setSent(`If ${email.trim()} has an account, a reset link is on its way.`);
+        setSent(tr('If {0} has an account, a reset link is on its way.', email.trim()));
       }
     } catch (err) {
-      setError(errorMessage(err));
+      setError(sayError(err));
     } finally {
       setBusy(false);
     }
   }
 
-  const title = mode === 'signin' ? 'Sign in to XS Salon' : mode === 'signup' ? 'Create your account' : 'Reset password';
-  const sub = mode === 'signin' ? 'Welcome back.' : mode === 'signup' ? '14 days free. Every feature.' : 'We’ll email you a link.';
-  const action = mode === 'signin' ? 'Sign in' : mode === 'signup' ? 'Create account' : 'Send link';
+  const title = mode === 'signin' ? tr('Sign in to XS Salon') : mode === 'signup' ? tr('Create your account') : tr('Reset password');
+  const sub = mode === 'signin' ? tr('Welcome back.') : mode === 'signup' ? tr('14 days free. Every feature.') : tr('We’ll email you a link.');
+  const action = mode === 'signin' ? tr('Sign in') : mode === 'signup' ? tr('Create account') : tr('Send link');
   const ready = !!email && (mode === 'reset' || !!password) && (mode !== 'signup' || !!name.trim());
 
   return (
@@ -117,10 +124,10 @@ export function LoginPage() {
 
       {mode !== 'reset' && (
         <Segmented
-          label="Account"
+          label={tr('Account')}
           value={mode}
           onChange={(v) => { setMode(v); setError(null); setSent(null); }}
-          options={[{ value: 'signin', label: 'Sign in' }, { value: 'signup', label: 'Create account' }]}
+          options={[{ value: 'signin', label: tr('Sign in') }, { value: 'signup', label: tr('Create account') }]}
         />
       )}
 
@@ -130,15 +137,15 @@ export function LoginPage() {
         <form className="ios-form" onSubmit={submit} noValidate>
           <div className="group">
             <Collapse open={mode === 'signup'}>
-              <Row label="Your name" value={name} onChange={setName} autoComplete="name" tabIndex={mode === 'signup' ? 0 : -1} />
+              <Row label={tr('Your name')} value={name} onChange={setName} autoComplete="name" tabIndex={mode === 'signup' ? 0 : -1} />
             </Collapse>
-            <Row label={mode === 'signin' ? 'Email or username' : 'Email'} type="email" inputMode="email" value={email} onChange={setEmail} autoComplete={mode === 'signin' ? 'username' : 'email'} />
+            <Row label={mode === 'signin' ? tr('Email or username') : tr('Email')} type="email" inputMode="email" value={email} onChange={setEmail} autoComplete={mode === 'signin' ? 'username' : 'email'} />
             <Collapse open={mode !== 'reset'}>
               <PasswordRow value={password} onChange={setPassword} tabIndex={mode !== 'reset' ? 0 : -1}
                 autoComplete={mode === 'signup' ? 'new-password' : 'current-password'} />
             </Collapse>
           </div>
-          {mode === 'signup' && <p className="g-note">Use at least 8 characters.</p>}
+          {mode === 'signup' && <p className="g-note">{tr('Use at least 8 characters.')}</p>}
           {error && <Notice tone="bad">{error}</Notice>}
           <button className="btn primary block xl" disabled={busy || !ready}>
             {busy ? <span className="spinner" /> : <span key={action} className="swap">{action}</span>}
@@ -147,16 +154,17 @@ export function LoginPage() {
       )}
 
       {mode === 'signin' && !sent && (
-        <button type="button" className="text-link" onClick={() => { setMode('reset'); setError(null); }}>Forgot password?</button>
+        <button type="button" className="text-link" onClick={() => { setMode('reset'); setError(null); }}>{tr('Forgot password?')}</button>
       )}
       {mode === 'reset' && (
-        <button type="button" className="text-link" onClick={() => { setMode('signin'); setSent(null); }}>Back to sign in</button>
+        <button type="button" className="text-link" onClick={() => { setMode('signin'); setSent(null); }}>{tr('Back to sign in')}</button>
       )}
     </AuthLayout>
   );
 }
 
 export function SetNewPassword() {
+  useLang();
   const { clearRecovery } = useAuth();
   const toast = useToast();
   const [password, setPassword] = useState('');
@@ -167,16 +175,16 @@ export function SetNewPassword() {
       const { error } = await supabase.auth.updateUser({ password });
       if (error) throw error;
     },
-    onSuccess: () => { toast('Password updated'); clearRecovery(); },
-    onError: (e) => setError(errorMessage(e)),
+    onSuccess: () => { toast(tr('Password updated')); clearRecovery(); },
+    onError: (e) => setError(sayError(e)),
   });
   return (
     <AuthLayout back={false}>
-      <div className="ios-titles"><h1>New password</h1><p className="muted">Use at least 8 characters.</p></div>
+      <div className="ios-titles"><h1>{tr('New password')}</h1><p className="muted">{tr('Use at least 8 characters.')}</p></div>
       <form className="ios-form" onSubmit={(e) => { e.preventDefault(); save.mutate(); }}>
         <div className="group"><PasswordRow value={password} onChange={setPassword} autoComplete="new-password" /></div>
         {error && <Notice tone="bad">{error}</Notice>}
-        <button className="btn primary block xl" disabled={save.isPending || password.length < 8}>Save password</button>
+        <button className="btn primary block xl" disabled={save.isPending || password.length < 8}>{tr('Save password')}</button>
       </form>
     </AuthLayout>
   );
@@ -184,6 +192,7 @@ export function SetNewPassword() {
 
 /** A login made by a salon owner cannot start a new salon. If the owner turned it off, say so. */
 export function SetupSalon() {
+  useLang();
   const { session } = useAuth();
   if (!session?.user.app_metadata?.xs_staff_login) return <NewSalon />;
   return <LoginOff />;
@@ -191,18 +200,20 @@ export function SetupSalon() {
 
 /** Both languages at once: this person cannot reach the language choice. */
 export function LoginOff() {
+  useLang();
   return (
     <AuthLayout back={false}>
       <div className="ios-titles">
-        <h1>Your login is turned off</h1><p className="muted">Ask the salon owner.</p>
+        <h1>{tr('Your login is turned off')}</h1><p className="muted">{tr('Ask the salon owner.')}</p>
         <h2 lang="ml">നിങ്ങളുടെ ലോഗിൻ ഓഫ് ആണ്</h2><p className="muted" lang="ml">സലൂൺ ഉടമയോട് ചോദിക്കുക.</p>
       </div>
-      <button type="button" className="btn block xl" onClick={() => supabase.auth.signOut()}>Sign out</button>
+      <button type="button" className="btn block xl" onClick={() => supabase.auth.signOut()}>{tr('Sign out')}</button>
     </AuthLayout>
   );
 }
 
 function NewSalon() {
+  useLang();
   const navigate = useNavigate();
   const qc = useQueryClient();
   const [name, setName] = useState('');
@@ -222,19 +233,19 @@ function NewSalon() {
   });
   return (
     <AuthLayout back={false}>
-      <div className="ios-titles"><h1>Set up your salon</h1><p className="muted">Your 14-day trial starts now. We add a starter menu you can edit.</p></div>
+      <div className="ios-titles"><h1>{tr('Set up your salon')}</h1><p className="muted">{tr('Your 14-day trial starts now. We add a starter menu you can edit.')}</p></div>
       <form className="ios-form" onSubmit={(e) => { e.preventDefault(); create.mutate(); }}>
         <div className="group">
-          <Row label="Salon name" value={name} onChange={setName} autoComplete="organization" />
-          <Row label="Salon phone (optional)" type="tel" inputMode="tel" value={phone} onChange={setPhone} autoComplete="tel" />
-          <Row label="City (optional)" value={city} onChange={setCity} autoComplete="address-level2" />
+          <Row label={tr('Salon name')} value={name} onChange={setName} autoComplete="organization" />
+          <Row label={tr('Salon phone (optional)')} type="tel" inputMode="tel" value={phone} onChange={setPhone} autoComplete="tel" />
+          <Row label={tr('City (optional)')} value={city} onChange={setCity} autoComplete="address-level2" />
         </div>
-        {create.error && <Notice tone="bad">{errorMessage(create.error)}</Notice>}
+        {create.error && <Notice tone="bad">{sayError(create.error)}</Notice>}
         <button className="btn primary block xl" disabled={create.isPending || name.trim().length < 2}>
-          {create.isPending ? <span className="spinner" /> : 'Create salon'}
+          {create.isPending ? <span className="spinner" /> : tr('Create salon')}
         </button>
       </form>
-      <button type="button" className="text-link" onClick={() => supabase.auth.signOut()}>Sign out</button>
+      <button type="button" className="text-link" onClick={() => supabase.auth.signOut()}>{tr('Sign out')}</button>
     </AuthLayout>
   );
 }

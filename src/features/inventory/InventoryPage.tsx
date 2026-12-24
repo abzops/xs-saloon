@@ -6,15 +6,17 @@ import { Locked } from '../../components/Locked';
 import { useRefresh, useSalon } from '../../app/salon';
 import { Empty, Field, Loading, Notice, Segmented, Sheet, useToast, Select } from '../../components/ui';
 import { whenLine } from '../../lib/dates';
-import { errorMessage } from '../../lib/errors';
 import { formatINR, paiseToInput, parseINR } from '../../lib/money';
 import { rpc, supabase } from '../../lib/supabase';
 import type { Product } from '../../lib/types';
+import { tr, trx, sayError } from '../../lib/tr';
+import { useLang } from '../../lib/view';
 
 type Kind = 'all' | 'retail' | 'consumable';
 const MOVE_LABEL: Record<string, string> = { purchase: 'Stock in', use: 'Used in salon', adjust: 'Correction', return: 'Returned', sale: 'Sold', void: 'Bill voided' };
 
 export function InventoryPage() {
+  useLang();
   const { salon, can, has } = useSalon();
   const manage = can('inventory.manage');
   const [params] = useSearchParams();
@@ -32,7 +34,7 @@ export function InventoryPage() {
     },
   });
   const all = products.data ?? [];
-  if (!has('inventory')) return <div className="stack lg"><div className="page-head"><h1>Inventory</h1></div><Locked title="Know your stock">Track products and salon supplies, sell them on the bill and see what is running low.</Locked></div>;
+  if (!has('inventory')) return <div className="stack lg"><div className="page-head"><h1>{tr('Inventory')}</h1></div><Locked title={tr('Know your stock')}>{tr('Track products and salon supplies, sell them on the bill and see what is running low.')}</Locked></div>;
   const isLow = (p: Product) => Number(p.stock_qty) <= Number(p.reorder_level);
   const list = all.filter((p) => (kind === 'all' || p.kind === kind) && (!low || isLow(p)) && (!term || `${p.name} ${p.brand ?? ''} ${p.sku ?? ''}`.toLowerCase().includes(term.toLowerCase())));
   const value = all.reduce((a, p) => a + Math.max(Number(p.stock_qty), 0) * p.cost_paise, 0);
@@ -40,33 +42,33 @@ export function InventoryPage() {
   return (
     <div className="stack lg">
       <div className="page-head">
-        <h1>Inventory</h1>
-        {manage && <button className="btn primary" onClick={() => setEditing({})} aria-label="Add product"><Plus size={18} /> <span className="btn-text">Add product</span></button>}
+        <h1>{tr('Inventory')}</h1>
+        {manage && <button className="btn primary" onClick={() => setEditing({})} aria-label={tr('Add product')}><Plus size={18} /> <span className="btn-text">{tr('Add product')}</span></button>}
       </div>
       <div className="tiles">
-        <div className="tile"><span className="label">Products</span><span className="value num">{all.length}</span><span className="sub">{all.filter((p) => p.kind === 'retail').length} for sale</span></div>
-        <div className="tile"><span className="label">Low on stock</span><span className="value num">{all.filter(isLow).length}</span><span className="sub">at or below alert level</span></div>
-        <div className="tile"><span className="label">Stock value</span><span className="value num">{formatINR(Math.round(value))}</span><span className="sub">at cost price</span></div>
+        <div className="tile"><span className="label">{tr('Products')}</span><span className="value num">{all.length}</span><span className="sub">{tr('{0} for sale', all.filter((p) => p.kind === 'retail').length)}</span></div>
+        <div className="tile"><span className="label">{tr('Low on stock')}</span><span className="value num">{all.filter(isLow).length}</span><span className="sub">{tr('at or below alert level')}</span></div>
+        <div className="tile"><span className="label">{tr('Stock value')}</span><span className="value num">{formatINR(Math.round(value))}</span><span className="sub">{tr('at cost price')}</span></div>
       </div>
       <div className="stack">
-        <div className="search"><Search size={18} /><input className="input" type="search" placeholder="Name, brand or code" value={term} onChange={(e) => setTerm(e.target.value)} /></div>
+        <div className="search"><Search size={18} /><input className="input" type="search" placeholder={tr('Name, brand or code')} value={term} onChange={(e) => setTerm(e.target.value)} /></div>
         <div className="row">
-          <Segmented label="Type" value={kind} onChange={setKind} options={[{ value: 'all', label: 'All' }, { value: 'retail', label: 'For sale' }, { value: 'consumable', label: 'Salon use' }]} />
-          <button type="button" className="chip" aria-pressed={low} onClick={() => setLow((v) => !v)}>Low stock only</button>
+          <Segmented label={tr('Type')} value={kind} onChange={setKind} options={[{ value: 'all', label: tr('All') }, { value: 'retail', label: tr('For sale') }, { value: 'consumable', label: tr('Salon use') }]} />
+          <button type="button" className="chip" aria-pressed={low} onClick={() => setLow((v) => !v)}>{tr('Low stock only')}</button>
         </div>
       </div>
-      {products.isPending ? <Loading /> : products.error ? <Notice tone="bad">{errorMessage(products.error)}</Notice> : !list.length ? (
-        <div className="card"><Empty title={all.length ? 'Nothing matches' : 'No products yet'}>{!all.length && <p>Track retail products and salon consumables like colour tubes.</p>}</Empty></div>
+      {products.isPending ? <Loading /> : products.error ? <Notice tone="bad">{sayError(products.error)}</Notice> : !list.length ? (
+        <div className="card"><Empty title={all.length ? tr('Nothing matches') : tr('No products yet')}>{!all.length && <p>{tr('Track retail products and salon consumables like colour tubes.')}</p>}</Empty></div>
       ) : (
         <ul className="list card flush">
           {list.map((p) => (
             <li key={p.id}>
               <button className="item" disabled={!manage} onClick={() => setStock(p)}>
                 <span className="main-col"><span className="title">{p.name}</span>
-                  <span className="meta">{p.brand && <span>{p.brand}</span>}<span>{p.kind === 'retail' ? formatINR(p.price_paise) : 'Salon use'}</span></span></span>
+                  <span className="meta">{p.brand && <span>{p.brand}</span>}<span>{p.kind === 'retail' ? formatINR(p.price_paise) : tr('Salon use')}</span></span></span>
                 <span className="end-col">
-                  <b className="num">{Number(p.stock_qty)} {p.unit}</b>
-                  {isLow(p) && <span className="badge warn">Low</span>}
+                  <b className="num">{Number(p.stock_qty)} {trx(p.unit)}</b>
+                  {isLow(p) && <span className="badge warn">{tr('Low')}</span>}
                 </span>
               </button>
             </li>
@@ -80,6 +82,7 @@ export function InventoryPage() {
 }
 
 function ProductSheet({ p, onClose }: { p: Partial<Product>; onClose: () => void }) {
+  useLang();
   const { salon } = useSalon();
   const refresh = useRefresh();
   const toast = useToast();
@@ -97,39 +100,40 @@ function ProductSheet({ p, onClose }: { p: Partial<Product>; onClose: () => void
       if (r.error) throw r.error;
       if (Number(f.opening) > 0) await rpc('adjust_stock', { p_salon: salon.id, p_product: r.data.id, p_qty: Number(f.opening), p_reason: 'purchase', p_note: 'Opening stock' });
     },
-    onSuccess: async (_, status) => { await refresh('products', 'dashboard'); toast(status === 'archived' ? 'Product removed' : 'Product saved'); onClose(); },
+    onSuccess: async (_, status) => { await refresh('products', 'dashboard'); toast(status === 'archived' ? tr('Product removed') : tr('Product saved')); onClose(); },
   });
   return (
-    <Sheet title={p.id ? 'Edit product' : 'Add product'} onClose={onClose}>
+    <Sheet title={p.id ? tr('Edit product') : tr('Add product')} onClose={onClose}>
       <form className="stack lg" onSubmit={(e) => { e.preventDefault(); save.mutate('active'); }}>
-        <Field label="Name"><input className="input" value={f.name} onChange={(e) => setF({ ...f, name: e.target.value })} placeholder="e.g. Argan shampoo" /></Field>
+        <Field label={tr('Name')}><input className="input" value={f.name} onChange={(e) => setF({ ...f, name: e.target.value })} placeholder={tr('e.g. Argan shampoo')} /></Field>
         <div className="grid-2">
-          <Field label="Brand"><input className="input" value={f.brand} onChange={(e) => setF({ ...f, brand: e.target.value })} /></Field>
-          <Field label="Type"><Select value={f.kind} onChange={(e) => setF({ ...f, kind: e.target.value as Product['kind'] })}>
-            <option value="retail">For sale</option><option value="consumable">Salon use</option></Select></Field>
+          <Field label={tr('Brand')}><input className="input" value={f.brand} onChange={(e) => setF({ ...f, brand: e.target.value })} /></Field>
+          <Field label={tr('Type')}><Select value={f.kind} onChange={(e) => setF({ ...f, kind: e.target.value as Product['kind'] })}>
+            <option value="retail">{tr('For sale')}</option><option value="consumable">{tr('Salon use')}</option></Select></Field>
         </div>
         <div className="grid-2">
-          {f.kind === 'retail' && <Field label="Selling price (₹)" error={money(f.price) === null ? 'Enter a valid price' : null}><input className="input num" inputMode="decimal" value={f.price} onChange={(e) => setF({ ...f, price: e.target.value })} /></Field>}
-          <Field label="Cost price (₹)"><input className="input num" inputMode="decimal" value={f.cost} onChange={(e) => setF({ ...f, cost: e.target.value })} /></Field>
+          {f.kind === 'retail' && <Field label={tr('Selling price (₹)')} error={money(f.price) === null ? tr('Enter a valid price') : null}><input className="input num" inputMode="decimal" value={f.price} onChange={(e) => setF({ ...f, price: e.target.value })} /></Field>}
+          <Field label={tr('Cost price (₹)')}><input className="input num" inputMode="decimal" value={f.cost} onChange={(e) => setF({ ...f, cost: e.target.value })} /></Field>
         </div>
         <div className="grid-2">
-          <Field label="Alert when stock is at or below"><input className="input num" inputMode="decimal" value={f.reorder} onChange={(e) => setF({ ...f, reorder: e.target.value })} /></Field>
-          <Field label="Unit"><Select value={f.unit} onChange={(e) => setF({ ...f, unit: e.target.value })}>
+          <Field label={tr('Alert when stock is at or below')}><input className="input num" inputMode="decimal" value={f.reorder} onChange={(e) => setF({ ...f, reorder: e.target.value })} /></Field>
+          <Field label={tr('Unit')}><Select value={f.unit} onChange={(e) => setF({ ...f, unit: e.target.value })}>
             {['pc', 'bottle', 'tube', 'box', 'ml', 'g', 'kg', 'l'].map((u) => <option key={u}>{u}</option>)}</Select></Field>
         </div>
-        {f.kind === 'retail' && salon.gst_enabled && <Field label="GST rate" hint="Check the rate on the supplier's bill">
+        {f.kind === 'retail' && salon.gst_enabled && <Field label={tr('GST rate')} hint={tr('Check the rate on the supplier\'s bill')}>
           <Select value={f.gst} onChange={(e) => setF({ ...f, gst: e.target.value })}>
             {[0, 500, 1800, 4000].map((r) => <option key={r} value={r}>{r / 100}%</option>)}</Select></Field>}
-        {!p.id && <Field label="Opening stock"><input className="input num" inputMode="decimal" value={f.opening} onChange={(e) => setF({ ...f, opening: e.target.value })} placeholder="0" /></Field>}
-        {save.error && <Notice tone="bad">{errorMessage(save.error)}</Notice>}
-        <button className="btn primary block xl" disabled={save.isPending || !f.name.trim()}>Save product</button>
-        {p.id && <button type="button" className="btn danger block" disabled={save.isPending} onClick={() => save.mutate('archived')}>Remove product</button>}
+        {!p.id && <Field label={tr('Opening stock')}><input className="input num" inputMode="decimal" value={f.opening} onChange={(e) => setF({ ...f, opening: e.target.value })} placeholder="0" /></Field>}
+        {save.error && <Notice tone="bad">{sayError(save.error)}</Notice>}
+        <button className="btn primary block xl" disabled={save.isPending || !f.name.trim()}>{tr('Save product')}</button>
+        {p.id && <button type="button" className="btn danger block" disabled={save.isPending} onClick={() => save.mutate('archived')}>{tr('Remove product')}</button>}
       </form>
     </Sheet>
   );
 }
 
 function StockSheet({ p, onClose, onEdit }: { p: Product; onClose: () => void; onEdit: () => void }) {
+  useLang();
   const { salon } = useSalon();
   const refresh = useRefresh();
   const toast = useToast();
@@ -148,25 +152,25 @@ function StockSheet({ p, onClose, onEdit }: { p: Product; onClose: () => void; o
   const signed = reason === 'use' ? -Math.abs(n) : reason === 'adjust' ? n : Math.abs(n);
   const save = useMutation({
     mutationFn: () => rpc('adjust_stock', { p_salon: salon.id, p_product: p.id, p_qty: signed, p_reason: reason, p_note: note || null }),
-    onSuccess: async () => { await refresh('products', 'dashboard'); toast('Stock updated'); onClose(); },
+    onSuccess: async () => { await refresh('products', 'dashboard'); toast(tr('Stock updated')); onClose(); },
   });
   return (
     <Sheet title={p.name} onClose={onClose}>
       <form className="stack lg" onSubmit={(e) => { e.preventDefault(); save.mutate(); }}>
-        <div className="total-line big" style={{ borderTop: 0, marginTop: 0, paddingTop: 0 }}><span>In stock</span><span className="num">{Number(p.stock_qty)} {p.unit}</span></div>
-        <div className="scroll-x"><Segmented label="Change" value={reason} onChange={setReason}
-          options={[{ value: 'purchase', label: 'Stock in' }, { value: 'use', label: 'Used' }, { value: 'return', label: 'Returned' }, { value: 'adjust', label: 'Correct ±' }]} /></div>
+        <div className="total-line big" style={{ borderTop: 0, marginTop: 0, paddingTop: 0 }}><span>{tr('In stock')}</span><span className="num">{Number(p.stock_qty)} {trx(p.unit)}</span></div>
+        <div className="scroll-x"><Segmented label={tr('Change')} value={reason} onChange={setReason}
+          options={[{ value: 'purchase', label: tr('Stock in') }, { value: 'use', label: tr('Used') }, { value: 'return', label: tr('Returned') }, { value: 'adjust', label: tr('Correct ±') }]} /></div>
         <div className="grid-2">
-          <Field label={reason === 'adjust' ? 'Quantity (use − to reduce)' : 'Quantity'}><input className="input num" inputMode="decimal" value={qty} onChange={(e) => setQty(e.target.value)} /></Field>
-          <Field label="Note (optional)"><input className="input" value={note} onChange={(e) => setNote(e.target.value)} placeholder="Supplier, bill no…" /></Field>
+          <Field label={reason === 'adjust' ? tr('Quantity (use − to reduce)') : tr('Quantity')}><input className="input num" inputMode="decimal" value={qty} onChange={(e) => setQty(e.target.value)} /></Field>
+          <Field label={tr('Note (optional)')}><input className="input" value={note} onChange={(e) => setNote(e.target.value)} placeholder={tr('Supplier, bill no…')} /></Field>
         </div>
-        {save.error && <Notice tone="bad">{errorMessage(save.error)}</Notice>}
-        <button className="btn primary block xl" disabled={save.isPending || !n}>Update stock</button>
-        <button type="button" className="btn block" onClick={onEdit}>Edit product details</button>
+        {save.error && <Notice tone="bad">{sayError(save.error)}</Notice>}
+        <button className="btn primary block xl" disabled={save.isPending || !n}>{tr('Update stock')}</button>
+        <button type="button" className="btn block" onClick={onEdit}>{tr('Edit product details')}</button>
         {moves.data && moves.data.length > 0 && (
           <ul className="list grouped">{moves.data.map((m) => (
             <li key={m.id} className="item" style={{ cursor: 'default', minHeight: 52 }}>
-              <span className="main-col"><span className="title">{MOVE_LABEL[m.reason] ?? m.reason}</span><span className="meta"><span>{whenLine(m.created_at, salon.timezone)}</span>{m.note && <span>{m.note}</span>}</span></span>
+              <span className="main-col"><span className="title">{trx(MOVE_LABEL[m.reason] ?? m.reason)}</span><span className="meta"><span>{whenLine(m.created_at, salon.timezone)}</span>{m.note && <span>{m.note}</span>}</span></span>
               <b className="num" style={{ color: Number(m.qty) > 0 ? 'var(--ok)' : 'var(--bad)' }}>{Number(m.qty) > 0 ? '+' : ''}{Number(m.qty)}</b>
             </li>
           ))}</ul>

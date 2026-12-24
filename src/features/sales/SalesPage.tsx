@@ -5,15 +5,17 @@ import { Link, useSearchParams } from 'react-router';
 import { useSalon } from '../../app/salon';
 import { Empty, Loading, Notice, PushLink, Segmented, StatusBadge } from '../../components/ui';
 import { addDays, todayInSalon, zoned, whenLine } from '../../lib/dates';
-import { errorMessage } from '../../lib/errors';
 import { formatINR } from '../../lib/money';
 import { supabase } from '../../lib/supabase';
+import { tr, count, sayError } from '../../lib/tr';
+import { useLang } from '../../lib/view';
 
 type Row = { id: string; invoice_no: string; created_at: string; status: string; total_paise: number; tip_paise: number; paid_paise: number;
   clients: { full_name: string; phone: string } | null };
 type Filter = 'all' | 'due' | 'void';
 
 export function SalesPage() {
+  useLang();
   const { salon } = useSalon();
   const tz = salon.timezone;
   const [params, setParams] = useSearchParams();
@@ -47,42 +49,42 @@ export function SalesPage() {
   return (
     <div className="stack lg">
       <div className="page-head">
-        <h1>Sales</h1>
-        <Link className="btn primary" to={`${base}/sales/new`} aria-label="New bill"><Plus size={18} /> <span className="btn-text">New bill</span></Link>
+        <h1>{tr('Sales')}</h1>
+        <Link className="btn primary" to={`${base}/sales/new`} aria-label={tr('New bill')}><Plus size={18} /> <span className="btn-text">{tr('New bill')}</span></Link>
       </div>
       <div className="stack">
         <div className="search"><Search size={18} />
-          <input className="input" type="search" placeholder="Bill no., name or phone" value={search} onChange={(e) => setSearch(e.target.value)} aria-label="Search bills" /></div>
+          <input className="input" type="search" placeholder={tr('Bill no., name or phone')} value={search} onChange={(e) => setSearch(e.target.value)} aria-label={tr('Search bills')} /></div>
         <div className="row">
-          <Segmented label="Filter bills" value={filter} onChange={(v) => setParams((p) => { p.set('filter', v); return p; }, { replace: true })}
-            options={[{ value: 'all', label: 'All' }, { value: 'due', label: 'Dues' }, { value: 'void', label: 'Void' }]} />
+          <Segmented label={tr('Filter bills')} value={filter} onChange={(v) => setParams((p) => { p.set('filter', v); return p; }, { replace: true })}
+            options={[{ value: 'all', label: tr('All') }, { value: 'due', label: tr('Dues') }, { value: 'void', label: tr('Void') }]} />
           {filter !== 'due' && (
             <div className="row">
-              <input type="date" className="input" style={{ width: 'auto', minHeight: 42 }} value={from} onChange={(e) => e.target.value && setFrom(e.target.value)} aria-label="From" />
-              <span className="muted">to</span>
-              <input type="date" className="input" style={{ width: 'auto', minHeight: 42 }} value={to} onChange={(e) => e.target.value && setTo(e.target.value)} aria-label="To" />
+              <input type="date" className="input" style={{ width: 'auto', minHeight: 42 }} value={from} onChange={(e) => e.target.value && setFrom(e.target.value)} aria-label={tr('From')} />
+              <span className="muted">{tr('to')}</span>
+              <input type="date" className="input" style={{ width: 'auto', minHeight: 42 }} value={to} onChange={(e) => e.target.value && setTo(e.target.value)} aria-label={tr('To')} />
             </div>
           )}
         </div>
       </div>
 
-      {rows.isPending ? <Loading /> : rows.error ? <Notice tone="bad">{errorMessage(rows.error)}</Notice> : list.length === 0 ? (
-        <div className="card"><Empty title={filter === 'due' ? 'No pending dues' : 'No bills in this period'}>
-          {filter === 'all' && <Link className="btn primary" to={`${base}/sales/new`}><Plus size={18} /> Create a bill</Link>}</Empty></div>
+      {rows.isPending ? <Loading /> : rows.error ? <Notice tone="bad">{sayError(rows.error)}</Notice> : list.length === 0 ? (
+        <div className="card"><Empty title={filter === 'due' ? tr('No pending dues') : tr('No bills in this period')}>
+          {filter === 'all' && <Link className="btn primary" to={`${base}/sales/new`}><Plus size={18} /> {tr('Create a bill')}</Link>}</Empty></div>
       ) : (
         <>
-          <p className="muted">{list.length} bill{list.length === 1 ? '' : 's'} · <b className="num" style={{ color: 'var(--ink)' }}>{formatINR(sum)}</b></p>
+          <p className="muted">{count(list.length, '{0} bill', '{0} bills')} · <b className="num" style={{ color: 'var(--ink)' }}>{formatINR(sum)}</b></p>
           <ul className="list card flush">
             {list.map((r) => (
               <li key={r.id}>
                 <PushLink className="item" to={`${base}/sales/${r.id}`}>
                   <span className="main-col">
-                    <span className="title">{r.clients?.full_name ?? 'Walk-in customer'}</span>
+                    <span className="title">{r.clients?.full_name ?? tr('Walk-in customer')}</span>
                     <span className="meta"><span className="num nb">{r.invoice_no}</span><span>{whenLine(r.created_at, tz)}</span></span>
                   </span>
                   <span className="end-col">
                     <b className="num">{formatINR(r.total_paise + r.tip_paise)}</b>
-                    {['partial', 'unpaid'].includes(r.status) ? <span className="amount-due num" style={{ fontSize: 'var(--t-sm)' }}>{formatINR(due(r))} due</span> : <StatusBadge status={r.status} />}
+                    {['partial', 'unpaid'].includes(r.status) ? <span className="amount-due num" style={{ fontSize: 'var(--t-sm)' }}>{tr('{0} due', formatINR(due(r)))}</span> : <StatusBadge status={r.status} />}
                   </span>
                 </PushLink>
               </li>

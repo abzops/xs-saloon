@@ -108,7 +108,8 @@
 
 /* ---------- Online booking page ---------- */
 .bk { max-width: 680px; margin: 0 auto; padding: calc(16px + env(safe-area-inset-top)) 16px calc(130px + env(safe-area-inset-bottom)); display: grid; gap: 22px; }
-.bk-hero { display: grid; gap: 14px; padding-top: 10px; }
+.bk-lang { display: flex; justify-content: flex-end; }
+.bk-hero { display: grid; gap: 14px; }
 .bk-hero .who { display: flex; align-items: center; gap: 14px; }
 .bk-hero .mark { width: 56px; height: 56px; border-radius: 16px; display: grid; place-items: center; background: var(--carbon); color: var(--porcelain);
   font-weight: 600; font-size: var(--t-lg); flex: none; box-shadow: var(--elev-hero); }

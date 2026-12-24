@@ -6,8 +6,10 @@
   padding: env(safe-area-inset-top) 20px env(safe-area-inset-bottom);
   background: var(--canvas);
 }
+.ios-top { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0 12px; padding-top: 6px; }
+.ios-top .ez-lang { margin-left: auto; }
 .ios-back {
-  justify-self: start; display: inline-flex; align-items: center; gap: 0; height: 44px; margin: 6px 0 0 -8px; padding: 0 8px;
+  justify-self: start; display: inline-flex; align-items: center; gap: 0; min-height: 44px; margin: 0 0 0 -8px; padding: 0 8px;
   color: var(--ink); text-decoration: none; font-weight: 500; border-radius: 999px; transition: background-color 100ms ease;
 }
 .ios-back:active { background: var(--paper-2); }

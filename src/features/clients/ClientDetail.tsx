@@ -6,14 +6,16 @@ import { useCatalog, useSalon } from '../../app/salon';
 import { WhatsAppButton, type ClientLite } from '../../components/salon';
 import { BackLink, Empty, Loading, Notice, PushLink, Segmented, Sheet, StatusBadge, initials } from '../../components/ui';
 import { dateOf, formatDate, formatDateTime, todayInSalon, whenLine } from '../../lib/dates';
-import { errorMessage } from '../../lib/errors';
 import { formatINR } from '../../lib/money';
 import { supabase } from '../../lib/supabase';
 import { SOURCE_LABEL, type Client } from '../../lib/types';
 import { AppointmentSheet } from '../calendar/CalendarPage';
 import { ClientForm, lastSeen } from './ClientsPage';
+import { tr, trx, sayError } from '../../lib/tr';
+import { useLang } from '../../lib/view';
 
 export function ClientDetail() {
+  useLang();
   const { clientId = '' } = useParams();
   const { salon, can } = useSalon();
   const { staffName } = useCatalog();
@@ -53,9 +55,9 @@ export function ClientDetail() {
   });
 
   if (c.isPending) return <Loading rows={4} />;
-  if (c.error) return <Notice tone="bad">{errorMessage(c.error)}</Notice>;
+  if (c.error) return <Notice tone="bad">{sayError(c.error)}</Notice>;
   const d = c.data;
-  if (!d) return <Empty title="Client not found" />;
+  if (!d) return <Empty title={tr('Client not found')} />;
   const upcoming = (appts.data ?? []).filter((a) => Date.parse(a.start_at) > Date.now() && ['booked', 'confirmed'].includes(a.status));
   const due = (bills.data ?? []).filter((b) => ['partial', 'unpaid'].includes(b.status)).reduce((a, b) => a + b.total_paise + b.tip_paise - b.paid_paise, 0);
   const favourites = Object.entries((bills.data ?? []).filter((b) => b.status !== 'void').flatMap((b) => b.invoice_items.map((i) => i.name))
@@ -65,54 +67,54 @@ export function ClientDetail() {
 
   return (
     <div className="stack xl">
-      <BackLink className="btn ghost small" to={`${base}/clients`} style={{ justifySelf: 'start' }}>← Clients</BackLink>
+      <BackLink className="btn ghost small" to={`${base}/clients`} style={{ justifySelf: 'start' }}>← {tr('Clients')}</BackLink>
       <div className="detail-head">
         <span className="avatar" aria-hidden>{initials(d.full_name)}</span>
         <div style={{ flex: 1, minWidth: 0 }}>
           <h1>{d.full_name}</h1>
-          <p className="muted"><span className="nb">{d.phone}</span> · <span className="nb">Client #{d.client_no}</span> · <span className="nb">{SOURCE_LABEL[d.source] ?? d.source}</span></p>
+          <p className="muted"><span className="nb">{d.phone}</span> · <span className="nb">{tr('Client #{0}', d.client_no)}</span> · <span className="nb">{trx(SOURCE_LABEL[d.source] ?? d.source)}</span></p>
           {d.tags.length > 0 && <div className="row" style={{ marginTop: 6 }}>{d.tags.map((t) => <span key={t} className="tag">{t}</span>)}</div>}
         </div>
       </div>
       <div className="row">
-        {can('calendar.manage') && <button className="btn primary" onClick={() => setBooking(true)}><CalendarPlus size={18} /> Book</button>}
-        {can('billing.create') && <Link className="btn" to={`${base}/sales/new?client=${d.id}`}><ReceiptIndianRupee size={18} /> New bill</Link>}
-        <a className="btn" href={`tel:${d.phone}`}><Phone size={18} /> Call</a>
+        {can('calendar.manage') && <button className="btn primary" onClick={() => setBooking(true)}><CalendarPlus size={18} /> {tr('Book')}</button>}
+        {can('billing.create') && <Link className="btn" to={`${base}/sales/new?client=${d.id}`}><ReceiptIndianRupee size={18} /> {tr('New bill')}</Link>}
+        <a className="btn" href={`tel:${d.phone}`}><Phone size={18} /> {tr('Call')}</a>
         <WhatsAppButton phone={d.phone} kind={waKind} small={false} facts={{ name: d.full_name, amountPaise: due }} />
-        {can('clients.manage') && <button className="btn" onClick={() => setEditing(true)}><Pencil size={18} /> Edit</button>}
+        {can('clients.manage') && <button className="btn" onClick={() => setEditing(true)}><Pencil size={18} /> {tr('Edit')}</button>}
       </div>
 
       <div className="tiles">
-        <div className="tile"><span className="label">Visits</span><span className="value num">{d.visit_count}</span><span className="sub">Last: {lastSeen(d.last_visit_at)}</span></div>
-        {money && <div className="tile"><span className="label">Lifetime spend</span><span className="value num">{formatINR(d.total_spent_paise)}</span>
-          <span className="sub">Avg {formatINR(d.visit_count ? Math.round(d.total_spent_paise / d.visit_count) : 0)}</span></div>}
-        <div className="tile"><span className="label">Upcoming</span><span className="value num">{upcoming.length}</span>
-          <span className="sub">{upcoming[0] ? formatDateTime(upcoming[upcoming.length - 1].start_at, tz) : 'None booked'}</span></div>
-        {money && <div className="tile"><span className="label">Balance due</span><span className={`value num ${due > 0 ? 'amount-due' : ''}`}>{formatINR(due)}</span>
-          <span className="sub">Since {formatDate(d.created_at.slice(0, 10))}</span></div>}
+        <div className="tile"><span className="label">{tr('Visits')}</span><span className="value num">{d.visit_count}</span><span className="sub">{tr('Last: {0}', lastSeen(d.last_visit_at))}</span></div>
+        {money && <div className="tile"><span className="label">{tr('Lifetime spend')}</span><span className="value num">{formatINR(d.total_spent_paise)}</span>
+          <span className="sub">{tr('Avg {0}', formatINR(d.visit_count ? Math.round(d.total_spent_paise / d.visit_count) : 0))}</span></div>}
+        <div className="tile"><span className="label">{tr('Upcoming')}</span><span className="value num">{upcoming.length}</span>
+          <span className="sub">{upcoming[0] ? formatDateTime(upcoming[upcoming.length - 1].start_at, tz) : tr('None booked')}</span></div>
+        {money && <div className="tile"><span className="label">{tr('Balance due')}</span><span className={`value num ${due > 0 ? 'amount-due' : ''}`}>{formatINR(due)}</span>
+          <span className="sub">{tr('Since {0}', formatDate(d.created_at.slice(0, 10)))}</span></div>}
       </div>
 
       {(d.notes || favourites.length > 0 || d.date_of_birth) && (
         <section className="card">
           <dl className="kv">
-            {d.date_of_birth && <><dt>Birthday</dt><dd>{formatDate(d.date_of_birth)}</dd></>}
-            {d.anniversary && <><dt>Anniversary</dt><dd>{formatDate(d.anniversary)}</dd></>}
-            {favourites.length > 0 && <><dt>Favourites</dt><dd>{favourites.map(([n, k]) => `${n} ×${k}`).join(' · ')}</dd></>}
-            {d.notes && <><dt>Notes</dt><dd style={{ whiteSpace: 'pre-wrap' }}>{d.notes}</dd></>}
+            {d.date_of_birth && <><dt>{tr('Birthday')}</dt><dd>{formatDate(d.date_of_birth)}</dd></>}
+            {d.anniversary && <><dt>{tr('Anniversary')}</dt><dd>{formatDate(d.anniversary)}</dd></>}
+            {favourites.length > 0 && <><dt>{tr('Favourites')}</dt><dd>{favourites.map(([n, k]) => `${n} ×${k}`).join(' · ')}</dd></>}
+            {d.notes && <><dt>{tr('Notes')}</dt><dd style={{ whiteSpace: 'pre-wrap' }}>{d.notes}</dd></>}
           </dl>
         </section>
       )}
 
       <section className="stack">
-        {money && <Segmented label="History" value={tab} onChange={setTab} options={[{ value: 'visits', label: 'Appointments' }, { value: 'bills', label: 'Bills' }]} />}
-        {tab === 'visits' ? (appts.isPending ? <Loading rows={3} /> : !appts.data?.length ? <div className="card"><Empty title="No appointments yet" /></div> : (
+        {money && <Segmented label={tr('History')} value={tab} onChange={setTab} options={[{ value: 'visits', label: tr('Appointments') }, { value: 'bills', label: tr('Bills') }]} />}
+        {tab === 'visits' ? (appts.isPending ? <Loading rows={3} /> : !appts.data?.length ? <div className="card"><Empty title={tr('No appointments yet')} /></div> : (
           <ul className="list card flush">{appts.data.map((a) => (
             <li key={a.id}><PushLink className="item" to={`${base}/calendar?d=${dateOf(a.start_at, tz)}&a=${a.id}`}>
               <span className="main-col"><span className="title">{a.appointment_services.map((x) => x.name).join(', ')}</span>
                 <span className="meta"><span>{whenLine(a.start_at, tz)}</span><span>{staffName(a.staff_id)}</span></span></span>
               <span className="end-col"><StatusBadge status={a.status} /></span></PushLink></li>
           ))}</ul>
-        )) : (bills.isPending ? <Loading rows={3} /> : !bills.data?.length ? <div className="card"><Empty title="No bills yet" /></div> : (
+        )) : (bills.isPending ? <Loading rows={3} /> : !bills.data?.length ? <div className="card"><Empty title={tr('No bills yet')} /></div> : (
           <ul className="list card flush">{bills.data.map((b) => (
             <li key={b.id}><PushLink className="item" to={`${base}/sales/${b.id}`}>
               <span className="main-col"><span className="title">{b.invoice_items.map((x) => x.name).join(', ')}</span>
@@ -122,7 +124,7 @@ export function ClientDetail() {
         ))}
       </section>
 
-      {editing && <Sheet title="Edit client" onClose={() => setEditing(false)}><ClientForm client={d} onDone={() => setEditing(false)} /></Sheet>}
+      {editing && <Sheet title={tr('Edit client')} onClose={() => setEditing(false)}><ClientForm client={d} onDone={() => setEditing(false)} /></Sheet>}
       {booking && <AppointmentSheet init={{ client: d as ClientLite }} onClose={() => setBooking(false)} onSaved={() => setBooking(false)} />}
     </div>
   );

@@ -8,7 +8,7 @@ import { errorMessage } from '../../lib/errors';
 import { formatINR } from '../../lib/money';
 import { rpc, supabase } from '../../lib/supabase';
 import type { Appointment } from '../../lib/types';
-import { LangSwitch } from './parts';
+import { LangSwitch } from '../../components/LangSwitch';
 import { useWords } from './words';
 
 type Summary = { today: string; revenue_today?: number; bills_today?: number; appts_today: number; clients_total: number };

@@ -23,9 +23,9 @@ import { EasyBill } from './features/easy/EasyBill';
 import { EasyHome } from './features/easy/EasyHome';
 import { CalendarPage } from './features/calendar/CalendarPage';
 import { LandingPage } from './features/landing/LandingPage';
-import { errorMessage } from './lib/errors';
-import { useView } from './lib/view';
+import { useView, useLang } from './lib/view';
 import { linkError } from './lib/supabase';
+import { tr, sayError } from './lib/tr';
 
 const SalesPage = lazy(() => import('./features/sales/SalesPage').then((m) => ({ default: m.SalesPage })));
 const NewBillPage = lazy(() => import('./features/sales/NewBillPage').then((m) => ({ default: m.NewBillPage })));
@@ -72,10 +72,12 @@ const queryClient = new QueryClient({
 });
 
 function Splash() {
+  useLang();
   return <div className="center-screen" aria-busy="true"><span className="spinner" /></div>;
 }
 
 function RequireAuth() {
+  useLang();
   const { session, loading, recovering } = useAuth();
   if (loading) return <Splash />;
   if (recovering) return <SetNewPassword />;
@@ -85,18 +87,20 @@ function RequireAuth() {
 
 /** Any crash while showing a screen: say so plainly and offer a way out. */
 function Crash() {
+  useLang();
   const error = useRouteError();
   console.error(error);
   return (
-    <div className="center-screen"><Empty title="This screen didn't load">
-      <p>Your saved work is safe. Reload to try again. If it keeps happening, write to support@xelorsoft.com.</p>
-      <button className="btn primary" onClick={() => window.location.reload()}>Reload</button>
+    <div className="center-screen"><Empty title={tr('This screen didn\'t load')}>
+      <p>{tr('Your saved work is safe. Reload to try again. If it keeps happening, write to support@xelorsoft.com.')}</p>
+      <button className="btn primary" onClick={() => window.location.reload()}>{tr('Reload')}</button>
     </Empty></div>
   );
 }
 
 /** Signed out: landing page. Signed in: straight to the salon. */
 function Root() {
+  useLang();
   const { session, loading, recovering } = useAuth();
   if (loading) return <Splash />;
   if (recovering) return <SetNewPassword />;
@@ -106,9 +110,10 @@ function Root() {
 }
 
 function Home() {
+  useLang();
   const salons = useMySalons();
   if (salons.isPending) return <Splash />;
-  if (salons.error) return <div className="center-screen"><Notice tone="bad">{errorMessage(salons.error)}</Notice></div>;
+  if (salons.error) return <div className="center-screen"><Notice tone="bad">{sayError(salons.error)}</Notice></div>;
   if (salons.data.length === 0) return <Navigate to="/setup" replace />;
   const saved = localStorage.getItem('xs-salon');
   const pick = salons.data.find((s) => s.slug === saved) ?? salons.data[0];
@@ -117,19 +122,21 @@ function Home() {
 
 /** The address is wrong, or the owner turned this person's login off. */
 function NoSalon() {
+  useLang();
   const { session } = useAuth();
   const { data, error, isFetching, refetch } = useMySalons();
   useEffect(() => { void refetch(); }, [refetch]); // the list may be from before the login was turned off
   if (isFetching) return <Splash />;
   if (session?.user.app_metadata?.xs_staff_login && !error && !data?.length) return <LoginOff />;
-  return <div className="center-screen"><Empty title="Salon not found"><Link className="btn" to="/">Go home</Link></Empty></div>;
+  return <div className="center-screen"><Empty title={tr('Salon not found')}><Link className="btn" to="/">{tr('Go home')}</Link></Empty></div>;
 }
 
 function SalonLayout() {
+  useLang();
   const { slug } = useParams();
   const ctx = useSalonBySlug(slug);
   if (ctx.isPending) return <Splash />;
-  if (ctx.error) return <div className="center-screen"><Notice tone="bad">{errorMessage(ctx.error)}</Notice></div>;
+  if (ctx.error) return <div className="center-screen"><Notice tone="bad">{sayError(ctx.error)}</Notice></div>;
   if (!ctx.data) return <NoSalon />;
   try { localStorage.setItem('xs-salon', ctx.data.salon.slug); } catch { /* storage blocked */ }
   return <SalonProvider key={ctx.data.salon.id} value={ctx.data}><Shell /></SalonProvider>;
@@ -138,19 +145,22 @@ function SalonLayout() {
 /** Easy view or Full view, as chosen on this device. `?full=1` opens the detailed bill or team page once. */
 function HomeScreen() { return useView()[0] === 'easy' ? <EasyHome /> : <Dashboard />; }
 function BillScreen() {
+  useLang();
   const [view] = useView();
   const [params] = useSearchParams();
   return view === 'easy' && !params.get('full') ? <EasyBill /> : <NewBillPage />;
 }
 function TeamScreen() {
+  useLang();
   const [view] = useView();
   const [params] = useSearchParams();
   return view === 'easy' && !params.get('full') ? <EasyTeam /> : <TeamPage />;
 }
 
 function Allow({ perm, children }: { perm?: string; children: ReactNode }) {
+  useLang();
   const { can } = useSalon();
-  if (perm && !can(perm)) return <Empty title="No access">Ask the salon owner for access.</Empty>;
+  if (perm && !can(perm)) return <Empty title={tr('No access')}>{tr('Ask the salon owner for access.')}</Empty>;
   return <Suspense fallback={<Loading rows={5} />}>{children}</Suspense>;
 }
 
@@ -177,7 +187,7 @@ const router = createBrowserRouter(
           <Route path="reports" element={<Allow perm="reports.view"><ReportsPage /></Allow>} />
           <Route path="settings" element={<Allow><SettingsPage /></Allow>} />
           <Route path="plan" element={<Allow><PlanPage /></Allow>} />
-          <Route path="*" element={<Empty title="Page not found" />} />
+          <Route path="*" element={<Empty title={tr('Page not found')} />} />
         </Route>
       </Route>
       <Route path="*" element={<Navigate to="/" replace />} />

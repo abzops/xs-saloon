@@ -1,6 +1,6 @@
 import { Monitor, Moon, Sun } from 'lucide-react';
 import { useTheme, type ThemePref } from '../lib/theme';
-import { useMenuWords } from '../features/easy/words';
+import { useWords } from '../features/easy/words';
 import { Segmented } from './ui';
 
 const PREFS: ThemePref[] = ['system', 'light', 'dark'];
@@ -9,14 +9,14 @@ const NEXT: Record<ThemePref, ThemePref> = { system: 'light', light: 'dark', dar
 /** Auto / Light / Dark switch, for sheets and settings. */
 export function AppearanceControl() {
   const [theme, setTheme] = useTheme();
-  const w = useMenuWords();
+  const w = useWords();
   return <Segmented label={w.look} value={theme} options={PREFS.map((value) => ({ value, label: w.looks[value] }))} onChange={setTheme} />;
 }
 
 /** Sidebar button: one tap cycles Auto → Light → Dark. */
 export function AppearanceButton({ className }: { className?: string }) {
   const [theme, setTheme] = useTheme();
-  const w = useMenuWords();
+  const w = useWords();
   const Icon = theme === 'dark' ? Moon : theme === 'light' ? Sun : Monitor;
   return (
     <button

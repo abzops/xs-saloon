@@ -6,10 +6,12 @@ import { useEffect, useState } from 'react';
 import { Link, useParams } from 'react-router';
 import { waLink } from '../../components/salon';
 import { Empty, Field, Logo, Notice } from '../../components/ui';
+import { LangSwitch } from '../../components/LangSwitch';
 import { addDays, formatDay, time12 } from '../../lib/dates';
-import { errorMessage } from '../../lib/errors';
 import { formatINR } from '../../lib/money';
 import { supabase } from '../../lib/supabase';
+import { tr, count, sayError } from '../../lib/tr';
+import { useLang } from '../../lib/view';
 
 type PublicSalon = {
   name: string; slug: string; phone: string | null; address: string | null; city: string | null; note: string | null;
@@ -21,6 +23,7 @@ type PublicSalon = {
 type Booked = { ref: string; token?: string; salon: string; phone: string | null; start: string; staff: string; total_paise: number };
 
 export function BookingPage() {
+  useLang();
   const { slug = '' } = useParams();
   const [sel, setSel] = useState<string[]>([]);
   const [staff, setStaff] = useState('');
@@ -67,8 +70,8 @@ export function BookingPage() {
   });
 
   if (salon.isPending) return <div className="center-screen" aria-busy="true"><span className="spinner" /></div>;
-  if (salon.error) return <div className="center-screen"><Notice tone="bad">{errorMessage(salon.error)}</Notice></div>;
-  if (!s) return <div className="center-screen"><Empty title="Booking unavailable"><p>This salon isn't taking online bookings right now.</p></Empty></div>;
+  if (salon.error) return <div className="center-screen"><Notice tone="bad">{sayError(salon.error)}</Notice></div>;
+  if (!s) return <div className="center-screen"><Empty title={tr('Booking unavailable')}><p>{tr('This salon isn\'t taking online bookings right now.')}</p></Empty></div>;
 
   const chosen = sel.map((id) => s.services.find((x) => x.id === id)).filter((x): x is PublicSalon['services'][number] => !!x);
   const total = chosen.reduce((a, x) => a + x.price_paise, 0), minutes = chosen.reduce((a, x) => a + x.duration_min, 0);
@@ -82,19 +85,20 @@ export function BookingPage() {
     const [d, t] = done.start.split('T');
     return (
       <div className="bk">
+        <div className="bk-lang"><LangSwitch /></div>
         <div className="stack lg" style={{ textAlign: 'center', paddingTop: 40 }}>
           <span className="done-mark"><Check size={34} /></span>
-          <h1>You're booked</h1>
-          <p className="muted">See you at {done.salon}.</p>
+          <h1>{tr('You\'re booked')}</h1>
+          <p className="muted">{tr('See you at {0}.', done.salon)}</p>
         </div>
         <dl className="bk-facts">
-          {[['When', `${formatDay(d)}, ${time12(t)}`], ['With', done.staff], ['Services', chosen.map((x) => x.name).join(', ')], ['Estimated', formatINR(done.total_paise)], ['Booking ref', done.ref]]
+          {[[tr('When'), `${formatDay(d)}, ${time12(t)}`], [tr('With'), done.staff], [tr('Services'), chosen.map((x) => x.name).join(', ')], [tr('Estimated'), formatINR(done.total_paise)], [tr('Booking ref'), done.ref]]
             .map(([k, v]) => <div key={k}><dt>{k}</dt><dd>{v}</dd></div>)}
         </dl>
-        {done.phone && <a className="btn block wa" href={waLink(done.phone, `Hi, I just booked online (ref ${done.ref}) for ${formatDay(d)} at ${time12(t)}.`)} target="_blank" rel="noopener noreferrer">
-          <MessageCircle size={18} /> Message the salon</a>}
-        {done.token && <Link className="btn block" to={`/booking/${done.token}`}>View or cancel this booking</Link>}
-        <button className="btn ghost block" onClick={() => { setDone(null); setSel([]); setTime(null); }}>Book another appointment</button>
+        {done.phone && <a className="btn block wa" href={waLink(done.phone, `Hi, I just booked online (ref ${done.ref}) for ${formatDay(d, undefined, 'en-IN')} at ${time12(t)}.`)} target="_blank" rel="noopener noreferrer">
+          <MessageCircle size={18} /> {tr('Message the salon')}</a>}
+        {done.token && <Link className="btn block" to={`/booking/${done.token}`}>{tr('View or cancel this booking')}</Link>}
+        <button className="btn ghost block" onClick={() => { setDone(null); setSel([]); setTime(null); }}>{tr('Book another appointment')}</button>
         <div className="bk-foot"><Logo width={96} /></div>
       </div>
     );
@@ -102,24 +106,25 @@ export function BookingPage() {
 
   return (
     <div className="bk">
+      <div className="bk-lang"><LangSwitch /></div>
       <header className="bk-hero">
         <div className="who">
           <span className="mark" aria-hidden>{s.name.slice(0, 1)}</span>
           <div style={{ minWidth: 0 }}>
             <h1>{s.name}</h1>
-            <p className="muted">{[s.address, s.city].filter(Boolean).join(', ')} · Open {time12(s.open_time.slice(0, 5))} – {time12(s.close_time.slice(0, 5))}</p>
+            <p className="muted">{[s.address, s.city].filter(Boolean).join(', ')} · {tr('Open')} {time12(s.open_time.slice(0, 5))} – {time12(s.close_time.slice(0, 5))}</p>
           </div>
         </div>
-        {s.demo && <Notice tone="warn">This is a sample salon. Bookings here are not real.</Notice>}
+        {s.demo && <Notice tone="warn">{tr('This is a sample salon. Bookings here are not real.')}</Notice>}
         {s.note && <Notice tone="info">{s.note}</Notice>}
         {s.phone && <a className="btn small" style={{ justifySelf: 'start' }} href={`tel:${s.phone}`}><Phone size={16} /> {s.phone}</a>}
       </header>
 
       <section className="stack">
-        <h2 className="bk-step"><i>1</i>Choose services</h2>
+        <h2 className="bk-step"><i>1</i>{tr('Choose services')}</h2>
         {cats.length > 1 && (
           <div className="chips">
-            <button type="button" className="chip" aria-pressed={cat === 'all'} onClick={() => setCat('all')}>All</button>
+            <button type="button" className="chip" aria-pressed={cat === 'all'} onClick={() => setCat('all')}>{tr('All')}</button>
             {cats.map((c) => <button key={c.id} type="button" className="chip" aria-pressed={cat === c.id} onClick={() => setCat(c.id)}>{c.name}</button>)}
           </div>
         )}
@@ -128,7 +133,7 @@ export function BookingPage() {
           return (
             <button key={x.id} type="button" className="svc-card" aria-pressed={on} onClick={() => setSel(on ? sel.filter((y) => y !== x.id) : [...sel, x.id])}>
               <span className="tick">{on && <Check size={15} />}</span>
-              <span className="grow"><b>{x.name}</b><small>{x.duration_min} min{x.description ? ` · ${x.description}` : ''}</small></span>
+              <span className="grow"><b>{x.name}</b><small>{tr('{0} min', x.duration_min)}{x.description ? ` · ${x.description}` : ''}</small></span>
               <b className="num">{formatINR(x.price_paise)}</b>
             </button>
           );
@@ -139,15 +144,15 @@ export function BookingPage() {
         <>
           {s.staff.length > 1 && (
             <section className="stack">
-              <h2 className="bk-step"><i>2</i>Stylist</h2>
+              <h2 className="bk-step"><i>2</i>{tr('Stylist')}</h2>
               <div className="chips">
-                <button type="button" className="chip" aria-pressed={!staff} onClick={() => setStaff('')}>Any available</button>
+                <button type="button" className="chip" aria-pressed={!staff} onClick={() => setStaff('')}>{tr('Any available')}</button>
                 {s.staff.map((x) => <button key={x.id} type="button" className="chip" aria-pressed={staff === x.id} onClick={() => setStaff(x.id)}>{x.name}</button>)}
               </div>
             </section>
           )}
           <section className="stack">
-            <h2 className="bk-step"><i>{step(3)}</i>Date and time</h2>
+            <h2 className="bk-step"><i>{step(3)}</i>{tr('Date and time')}</h2>
             <div className="days">
               {days.map((d) => (
                 <button key={d} type="button" className="day" aria-pressed={d === date} onClick={() => setDate(d)}>
@@ -155,20 +160,20 @@ export function BookingPage() {
                 </button>
               ))}
             </div>
-            {slots.isFetching && !slots.data ? <div className="row"><span className="spinner" /><span className="muted">Finding free times…</span></div>
-              : slots.data && !slots.data.length ? <Notice tone="info">No free times on this day. Try another date{staff ? ' or “Any available”' : ''}.</Notice>
+            {slots.isFetching && !slots.data ? <div className="row"><span className="spinner" /><span className="muted">{tr('Finding free times…')}</span></div>
+              : slots.data && !slots.data.length ? <Notice tone="info">{staff ? tr('No free times on this day. Try another date or “Any available”.') : tr('No free times on this day. Try another date.')}</Notice>
               : slots.data && <div className="slots">{slots.data.map((t) => <button key={t} type="button" className="slot" aria-pressed={time === t} onClick={() => setTime(t)}>{time12(t)}</button>)}</div>}
           </section>
           {time && (
             <section className="stack">
-              <h2 className="bk-step"><i>{step(4)}</i>Your details</h2>
+              <h2 className="bk-step"><i>{step(4)}</i>{tr('Your details')}</h2>
               <div className="card stack lg">
                 <div className="grid-2">
-                  <Field label="Name"><input className="input" autoComplete="name" value={name} onChange={(e) => setName(e.target.value)} /></Field>
-                  <Field label="Mobile number"><input className="input" type="tel" inputMode="tel" autoComplete="tel" value={phone} onChange={(e) => setPhone(e.target.value)} placeholder="98xxxxxxxx" /></Field>
+                  <Field label={tr('Name')}><input className="input" autoComplete="name" value={name} onChange={(e) => setName(e.target.value)} /></Field>
+                  <Field label={tr('Mobile number')}><input className="input" type="tel" inputMode="tel" autoComplete="tel" value={phone} onChange={(e) => setPhone(e.target.value)} placeholder={tr('98xxxxxxxx')} /></Field>
                 </div>
-                <Field label="Anything we should know? (optional)"><input className="input" maxLength={300} value={note} onChange={(e) => setNote(e.target.value)} /></Field>
-                {book.error && <Notice tone="bad">{errorMessage(book.error)}</Notice>}
+                <Field label={tr('Anything we should know? (optional)')}><input className="input" maxLength={300} value={note} onChange={(e) => setNote(e.target.value)} /></Field>
+                {book.error && <Notice tone="bad">{sayError(book.error)}</Notice>}
               </div>
             </section>
           )}
@@ -180,9 +185,9 @@ export function BookingPage() {
       {chosen.length > 0 && (
         <div className="bk-bar">
           <span className="sum"><b className="num">{formatINR(total)}</b>
-            <small>{chosen.length} service{chosen.length > 1 ? 's' : ''} · {minutes} min{time && date ? ` · ${formatDay(date, { day: 'numeric', month: 'short' })}, ${time12(time)}` : ''}</small></span>
+            <small>{count(chosen.length, '{0} service', '{0} services')} · {tr('{0} min', minutes)}{time && date ? ` · ${formatDay(date, { day: 'numeric', month: 'short' })}, ${time12(time)}` : ''}</small></span>
           <button className="btn primary" disabled={!ready || book.isPending} onClick={() => book.mutate()}>
-            {book.isPending ? <span className="spinner" /> : time ? 'Confirm booking' : 'Pick a time'}
+            {book.isPending ? <span className="spinner" /> : time ? tr('Confirm booking') : tr('Pick a time')}
           </button>
         </div>
       )}

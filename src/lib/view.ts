@@ -13,7 +13,7 @@ function pref<T extends string>(key: string, values: readonly T[]) {
     try { localStorage.setItem(key, v); } catch { /* applies for this visit */ }
     listeners.forEach((l) => l());
   };
-  return () => [useSyncExternalStore((cb) => { listeners.add(cb); return () => listeners.delete(cb); }, () => value), set] as const;
+  return Object.assign(() => [useSyncExternalStore((cb) => { listeners.add(cb); return () => listeners.delete(cb); }, () => value), set] as const, { now: () => value });
 }
 
 export const useView = pref<View>('xs-view', ['easy', 'full']);

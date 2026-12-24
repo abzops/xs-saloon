@@ -1,21 +1,25 @@
 // Business dates come from the database as 'YYYY-MM-DD' strings in the gym's
 // timezone. Format them without converting through Date to avoid UTC shifts.
 
+import { useLang, type AppLang } from './view';
+
+const MONTHS_ML = ['ജനുവരി', 'ഫെബ്രുവരി', 'മാർച്ച്', 'ഏപ്രിൽ', 'മേയ്', 'ജൂൺ', 'ജൂലൈ', 'ഓഗസ്റ്റ്', 'സെപ്റ്റംബർ', 'ഒക്ടോബർ', 'നവംബർ', 'ഡിസംബർ'];
 const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
 
 export const SALON_TZ = 'Asia/Kolkata';
 
 /** '2027-02-14' → '14 Feb 2027' */
-export function formatDate(value: string | null | undefined): string {
+export function formatDate(value: string | null | undefined, lang: AppLang = useLang.now()): string {
   if (!value) return '—';
   const [y, m, d] = value.slice(0, 10).split('-').map(Number);
   if (!y || !m || !d) return '—';
-  return `${d} ${MONTHS[m - 1]} ${y}`;
+  return `${d} ${(lang === 'ml' ? MONTHS_ML : MONTHS)[m - 1]} ${y}`;
 }
 
 /** ISO timestamp → '5 Nov 2026, 7:42 pm' in the salon's timezone. */
-export function formatDateTime(iso: string | null | undefined, timeZone = SALON_TZ): string {
+export function formatDateTime(iso: string | null | undefined, timeZone = SALON_TZ, lang: AppLang = useLang.now()): string {
   if (!iso) return '—';
+  if (lang === 'ml') return `${formatDate(dateOf(iso, timeZone), 'ml')}, ${formatTime(iso, timeZone)}`;
   return new Intl.DateTimeFormat('en-IN', {
     day: 'numeric', month: 'short', year: 'numeric', hour: 'numeric', minute: '2-digit', timeZone,
   }).format(new Date(iso));
@@ -73,7 +77,7 @@ export function time12(hm: string): string {
 }
 
 /** '2026-11-18' → 'Wed, 18 Nov' (or with custom options) */
-export function formatDay(date: string, opts: Intl.DateTimeFormatOptions = { weekday: 'short', day: 'numeric', month: 'short' }, locale = 'en-IN'): string {
+export function formatDay(date: string, opts: Intl.DateTimeFormatOptions = { weekday: 'short', day: 'numeric', month: 'short' }, locale = useLang.now() === 'ml' ? 'ml-IN' : 'en-IN'): string {
   return new Intl.DateTimeFormat(locale, { ...opts, timeZone: 'UTC' }).format(new Date(`${date}T12:00:00Z`));
 }
 
