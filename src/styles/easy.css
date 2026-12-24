@@ -3,6 +3,7 @@ html[data-view="easy"] { font-size: 118.75%; --graphite: #55555C; --t-xs: 0.8125
 html[data-view="easy"][data-theme="dark"] { --graphite: #C4C4CB; }
 html[data-view="easy"] .tabbar a, html[data-view="easy"] .tabbar button { font-size: min(0.72rem, 3.4vw, 18px); color: var(--ink); }
 html[data-view="easy"] .btn, html[data-view="easy"] .input { min-height: 54px; }
+html[data-view="easy"] .icon-btn { min-width: 54px; }
 html[data-view="easy"] .btn.small, html[data-view="easy"] .input.sm, html[data-view="easy"] .chip { min-height: 46px; }
 
 .ez { display: grid; grid-template-columns: minmax(0, 1fr); gap: 20px; max-width: 680px; margin: 0 auto; width: 100%; }
@@ -11,6 +12,7 @@ html[data-view="easy"] .btn.small, html[data-view="easy"] .input.sm, html[data-v
 .ez p { margin: 0; }
 /* Long words and large text wrap instead of pushing the page wider than the phone. */
 :is(.ez, html[data-view="easy"] .sheet, html[data-view="easy"] .two-col) .btn:not(.icon-btn) { max-width: 100%; padding-block: 10px; line-height: 1.3; white-space: normal; text-align: center; overflow-wrap: break-word; }
+html[data-view="easy"] .sheet .btn .btn-text { display: inline; } /* no button without a word */
 .btn.ez-two { flex-direction: column; gap: 2px; }
 .ez-top { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
 .ez-lang { display: inline-flex; padding: 4px; gap: 4px; border-radius: 999px; background: var(--paper-2); }
@@ -27,6 +29,7 @@ html[data-view="easy"] .btn.small, html[data-view="easy"] .input.sm, html[data-v
 .ez-tile:active, .ez-row:active { transform: scale(0.985); }
 .ez-sales { display: flex; align-items: center; gap: 10px; padding: 18px 16px; border-radius: var(--r-lg); background: var(--paper); box-shadow: var(--elev-1); color: var(--ink); text-decoration: none; }
 .ez-sales span { flex: 1; font-weight: 600; } .ez-sales small { display: block; font-weight: 400; color: var(--graphite); font-size: 0.86rem; }
+.ez-sales svg { flex: none; }
 .ez-sales b { font-size: 1.5rem; letter-spacing: -0.02em; }
 
 .ez-list { display: grid; grid-template-columns: minmax(0, 1fr); gap: 10px; }
@@ -35,6 +38,7 @@ html[data-view="easy"] .btn.small, html[data-view="easy"] .input.sm, html[data-v
 .ez-row small { font-size: 0.88rem; }
 .ez-row[aria-pressed="true"] { border-color: var(--ink); }
 .ez-row svg { flex: none; }
+.ez-row > b { min-width: 0; }
 .ez-tick { flex: none; display: grid; place-items: center; width: 32px; height: 32px; border-radius: 50%; border: 2px solid var(--graphite); }
 .ez-row[aria-pressed="true"] .ez-tick { background: var(--primary); border-color: var(--primary); color: var(--on-primary); }
 .ez-time { flex: none; min-width: 5.2em; font-size: 1.05rem; }
@@ -43,7 +47,7 @@ html[data-view="easy"] .btn.small, html[data-view="easy"] .input.sm, html[data-v
   .ez-row > .ez-time, .ez-row > .ez-time + span { grid-column: 1; }
   .ez-row > .ez-time ~ svg { grid-column: 2; grid-row: 1 / 3; }
 }
-.ez-people { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 220px), 1fr)); gap: 10px; }
+.ez-people { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 12em), 1fr)); gap: 10px; }
 .ez-for { display: flex; flex-wrap: wrap; gap: 4px 12px; color: var(--graphite); } .ez-for b { color: var(--ink); }
 .ez-total { font-size: 1.5rem; font-weight: 700; padding-top: 10px; border-top: 1px solid var(--hair); }
 .btn.ez-go { min-height: 64px; font-size: 1.1rem; gap: 12px; }
@@ -54,7 +58,7 @@ html[data-view="easy"] .main:has(.ez-quiet) { padding-bottom: calc(24px + env(sa
 /* While answering a question, the tab bar steps aside so there is one clear button. */
 html[data-view="easy"]:has(.ez-foot, .ez-quiet) .tabbar { display: none; }
 .ez-days { display: flex; flex-wrap: wrap; gap: 10px; }
-.ez-times { display: grid; grid-template-columns: repeat(auto-fill, minmax(6.4em, 1fr)); gap: 10px; }
+.ez-times { display: grid; grid-template-columns: repeat(auto-fill, minmax(6em, 1fr)); gap: 10px; }
 .ez-days button, .ez-times button { min-height: 58px; padding: 0 16px; border: 2px solid transparent; border-radius: 16px; background: var(--paper); box-shadow: var(--elev-1); color: var(--ink); font: 600 1rem/1.2 var(--font); cursor: pointer; }
 .ez-days button[aria-pressed="true"], .ez-times button[aria-pressed="true"] { background: var(--primary); color: var(--on-primary); }
 .ez-day { display: flex; align-items: center; justify-content: space-between; gap: 10px; text-align: center; }

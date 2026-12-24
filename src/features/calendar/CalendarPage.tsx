@@ -264,19 +264,19 @@ function AppointmentDetail({ a, onClose, onEdit }: { a: Appointment; onClose: ()
           <span className="avatar" aria-hidden>{initials(a.clients?.full_name ?? '?')}</span>
           <div style={{ flex: 1, minWidth: 0 }}>
             <Link to={`${base}/clients/${a.client_id}`} style={{ textDecoration: 'none' }}><h2 style={{ fontSize: 'var(--t-lg)' }}>{a.clients?.full_name}</h2></Link>
-            <p className="muted" style={{ fontSize: 'var(--t-sm)' }}>{a.clients?.phone} · {w.visits(a.clients?.visit_count ?? 0)}</p>
+            <p className="muted" style={{ fontSize: 'var(--t-sm)' }}><span className="nb">{a.clients?.phone}</span> · <span className="nb">{w.visits(a.clients?.visit_count ?? 0)}</span></p>
           </div>
           <a className="btn icon-btn" href={`tel:${a.clients?.phone}`} aria-label={t('call')}><Phone size={18} /></a>
         </div>
         <ul className="list grouped wrap">
           <li className="item" style={{ cursor: 'default' }}><span className="main-col"><span className="meta">{t('when')}</span>
-            <span className="title">{formatDay(dateOf(a.start_at, salon.timezone), undefined, w.locale)}, {formatTime(a.start_at, salon.timezone)} – {formatTime(a.end_at, salon.timezone)}</span></span></li>
+            <span className="title">{formatDay(dateOf(a.start_at, salon.timezone), undefined, w.locale)}, <span className="nb">{formatTime(a.start_at, salon.timezone)} –</span> <span className="nb">{formatTime(a.end_at, salon.timezone)}</span></span></span></li>
           <li className="item" style={{ cursor: 'default' }}><span className="main-col"><span className="meta">{t('with')}</span>
             <span className="title" style={{ display: 'flex', alignItems: 'center', gap: 8 }}><span className="dot" style={{ background: s?.color }} />{s?.display_name}</span></span>
             <span className="end-col"><StatusBadge status={a.status} label={of('s', a.status)} /><span className="tag">{of('via', a.source)}</span></span></li>
           {a.appointment_services.map((x) => (
-            <li key={x.id} className="item" style={{ cursor: 'default', minHeight: 50 }}><span className="main-col"><span className="title">{x.name}</span></span>
-              <span className="muted num">{t('min', x.duration_min)}</span><b className="num" style={{ minWidth: 84, textAlign: 'right' }}>{formatINR(x.price_paise)}</b></li>
+            <li key={x.id} className="item" style={{ cursor: 'default', minHeight: 50 }}><span className="main-col"><span className="title">{x.name}</span><span className="meta num">{t('min', x.duration_min)}</span></span>
+              <b className="num">{formatINR(x.price_paise)}</b></li>
           ))}
           <li className="item" style={{ cursor: 'default', minHeight: 50 }}><span className="main-col"><span className="title">{t('estimated')}</span></span><b className="num">{formatINR(total)}</b></li>
         </ul>

@@ -45,6 +45,31 @@ begin
     'limit', (select limit_value from plan_features where plan = plan_of(p_salon) and feature = 'staff_logins'));
 end $$;
 
+-- A Malayalam name in English letters, for the username only: അനു → anu, ലക്ഷ്മി → lakshmi.
+create or replace function public._name_in_english(p text)
+returns text language plpgsql immutable set search_path = public as $$
+declare
+  cons constant jsonb := '{"ക":"k","ഖ":"kh","ഗ":"g","ഘ":"gh","ങ":"ng","ച":"ch","ഛ":"ch","ജ":"j","ഝ":"jh","ഞ":"nj","ട":"t","ഠ":"t","ഡ":"d","ഢ":"d","ണ":"n","ത":"th","ഥ":"th","ദ":"d","ധ":"dh","ന":"n","പ":"p","ഫ":"f","ബ":"b","ഭ":"bh","മ":"m","യ":"y","ര":"r","റ":"r","ല":"l","ള":"l","ഴ":"zh","വ":"v","ശ":"s","ഷ":"sh","സ":"s","ഹ":"h"}';
+  other constant jsonb := '{"അ":"a","ആ":"a","ഇ":"i","ഈ":"ee","ഉ":"u","ഊ":"oo","ഋ":"ri","എ":"e","ഏ":"e","ഐ":"ai","ഒ":"o","ഓ":"o","ഔ":"au","ാ":"a","ി":"i","ീ":"ee","ു":"u","ൂ":"oo","ൃ":"ri","െ":"e","േ":"e","ൈ":"ai","ൊ":"o","ോ":"o","ൌ":"au","ൗ":"au","ം":"m","ൺ":"n","ൻ":"n","ർ":"r","ൽ":"l","ൾ":"l","ൿ":"k"}';
+  signs constant text := 'ാിീുൂൃെേൈൊോൌൗ';
+  s text := normalize(coalesce(p, ''), NFC);
+  o text := ''; c text; nxt text; prev text := ''; -- prev: a letter joined to the next one
+begin
+  for i in 1..length(s) loop
+    c := substr(s, i, 1); nxt := substr(s, i + 1, 1);
+    if cons ? c then
+      if c in ('ഞ','ങ') and nxt = '്' and substr(s, i + 2, 1) <> c then o := o || 'n'; -- Anjali
+      elsif prev <> c or length(cons ->> c) = 1 then o := o || (cons ->> c); end if; -- Ammu, but Fathima
+      if nxt = '്' then prev := c;
+      else prev := ''; if nxt = '' or position(nxt in signs) = 0 then o := o || 'a'; end if; end if;
+    elsif c <> '്' then
+      prev := '';
+      o := o || coalesce(other ->> c, c);
+    end if;
+  end loop;
+  return o;
+end $$;
+
 -- Step 1: checks, and a free username like "anu.glow".
 create or replace function public.prepare_staff_login(p_salon uuid, p_staff uuid)
 returns jsonb language plpgsql security definer set search_path = public as $$
@@ -62,8 +87,8 @@ begin
     raise exception 'Your plan includes % staff logins and all are in use. Change plan in Settings to add more.', v_limit;
   end if;
 
-  v_first := left(regexp_replace(lower(split_part(trim(s.display_name), ' ', 1)), '[^a-z0-9]', '', 'g'), 16);
-  if length(v_first) < 2 then v_first := 'staff'; end if; -- e.g. names typed in Malayalam
+  v_first := left(regexp_replace(lower(_name_in_english(split_part(trim(s.display_name), ' ', 1))), '[^a-z0-9]', '', 'g'), 16);
+  if length(v_first) < 2 then v_first := 'staff'; end if; -- e.g. a name in another script
   select left(regexp_replace(split_part(slug, '-', 1), '[^a-z0-9]', '', 'g'), 12) into v_tag from salons where id = p_salon;
   v_base := v_first || '.' || coalesce(nullif(v_tag, ''), 'salon');
   v_user := v_base;
@@ -117,7 +142,7 @@ begin
   return jsonb_build_object('user_id', s.user_id, 'username', s.username, 'name', s.display_name, 'phone', normalize_phone(s.phone), 'role', s.role);
 end $$;
 
-revoke execute on function public._staff_login_domain(), public._check_staff_logins() from public, anon, authenticated;
+revoke execute on function public._staff_login_domain(), public._name_in_english(text), public._check_staff_logins() from public, anon, authenticated;
 revoke execute on function public.staff_login_room(uuid), public.prepare_staff_login(uuid,uuid), public.attach_staff_login(uuid,uuid,uuid,text),
   public.prepare_staff_password_reset(uuid,uuid) from public, anon;
 grant execute on function public.staff_login_room(uuid), public.prepare_staff_login(uuid,uuid), public.attach_staff_login(uuid,uuid,uuid,text),

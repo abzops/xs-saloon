@@ -10,7 +10,11 @@ insert into t.v select 'boss2', save_staff(t.id('salon'), null, 'Second Owner', 
 set role authenticated;
 select t.ok(prepare_staff_login(t.id('salon'), t.id('ravi'))->>'username' = 'ravi.test', 'username is first name and salon');
 select t.ok(prepare_staff_login(t.id('salon'), t.id('ravi'))->>'phone' = '+919847011111', 'the WhatsApp number gets its country code');
-select t.ok(prepare_staff_login(t.id('salon'), t.id('ml'))->>'username' = 'staff.test', 'a Malayalam name still gets a username');
+select t.ok(prepare_staff_login(t.id('salon'), t.id('ml'))->>'username' = 'anu.test', 'a Malayalam name gives an English username');
+reset role;
+select t.ok((select string_agg(_name_in_english(n), ' ' order by i) from unnest(array['ലക്ഷ്മി','രാഹുൽ','സുരേഷ്','ഫാത്തിമ','ശ്രീജ','വിഷ്ണു','അമ്മു','അഞ്ജലി','Meera','रवि']) with ordinality x(n, i))
+  = 'lakshmi rahul suresh fathima sreeja vishnu ammu anjali Meera रवि', 'Malayalam names read as people write them');
+set role authenticated;
 select t.fails($$select prepare_staff_login(t.id('salon'), t.id('boss2'))$$, '%own email%', 'owners sign in with their own email');
 select t.fails($$select prepare_staff_login(t.id('salon'), t.id('stylist'))$$, '%already has a login%', 'an email login is left alone');
 select t.fails($$select prepare_staff_password_reset(t.id('salon'), t.id('stylist'))$$, '%own email%', 'the owner cannot reset an email login');

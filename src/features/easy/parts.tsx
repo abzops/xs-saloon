@@ -50,7 +50,7 @@ function Person({ c, onPick }: { c: ClientLite; onPick: (c: ClientLite) => void 
   return (
     <button type="button" className="ez-row" onClick={() => onPick(c)}>
       <span className="avatar" aria-hidden>{initials(c.full_name)}</span>
-      <span><b>{c.full_name}</b><small className="muted">{c.phone}, {w.visits(c.visit_count)}</small></span>
+      <span><b>{c.full_name}</b><small className="muted"><span className="nb">{c.phone},</span> <span className="nb">{w.visits(c.visit_count)}</span></small></span>
     </button>
   );
 }

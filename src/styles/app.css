@@ -133,6 +133,7 @@ a, button, input, select, textarea, label { touch-action: manipulation; }
 .main { padding: 8px 16px calc(62px + 44px + env(safe-area-inset-bottom)); max-width: 1180px; width: 100%; margin: 0 auto; view-transition-name: page; }
 .page-head { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
 .page-head h1 { flex: 1; min-width: 0; }
+.page-head h1.bill-no { flex: 1 0 auto; font-size: min(var(--t-2xl), 8vw); }
 @media (max-width: 719px) {
   .page-head h1 { font-size: var(--t-2xl); letter-spacing: -0.03em; }
   /* iOS pattern: page actions become round icon buttons beside the large title */
@@ -211,12 +212,12 @@ a, button, input, select, textarea, label { touch-action: manipulation; }
 }
 @media (min-width: 1000px) {
   .shell { grid-template-columns: var(--side-w) 1fr; }
-  .sidebar { align-items: stretch; gap: 2px; padding: 24px 14px 16px; }
+  .sidebar { align-items: stretch; gap: 2px; padding: 24px 14px 16px; overflow-y: auto; scrollbar-width: thin; }
   .sidebar .rail-mark { display: none; }
   .sidebar .logo.full { display: block; width: 148px; height: auto; margin: 0 10px 22px; }
   .sidebar .gym-block { display: grid; gap: 1px; margin: 0 4px 18px; padding: 12px; border-radius: var(--r); background: var(--nav-hover); }
   .sidebar .gym-block strong { font-size: var(--t-sm); line-height: 1.3; overflow-wrap: break-word; }
-  .sidebar svg { flex: none; }
+  .sidebar svg, .sidebar > * { flex-shrink: 0; }
   .sidebar .gym-block span { font-size: var(--t-xs); color: var(--nav-muted); }
   .sidebar .nav-label { display: inline; }
   .sidebar .signout .nav-label { display: flex; flex: 1; flex-wrap: wrap; align-items: center; min-width: 0; }
@@ -225,6 +226,15 @@ a, button, input, select, textarea, label { touch-action: manipulation; }
     width: auto; height: 42px; padding: 0 12px; border-radius: var(--r); font-weight: 500;
   }
   .sidebar .signout { height: auto; min-height: 42px; padding-block: 8px; line-height: 1.3; text-align: left; }
+  /* With large text the whole menu still fits on a laptop screen, down to Sign out. */
+  .sidebar a, .sidebar .signout { font-size: min(1em, 2.2vh); }
+  .sidebar a { height: min(42px, 4.9vh); }
+  .sidebar .signout .nav-value { font-size: 0.85em; }
+  .sidebar .signout { min-height: min(42px, 4.9vh); padding-block: min(8px, 0.8vh); }
+  .sidebar .logo.full { margin-bottom: min(22px, 2vh); }
+  .sidebar .gym-block { margin-bottom: min(18px, 1.5vh); }
+  .sidebar .gym-block strong { font-size: min(var(--t-sm), 2.1vh); }
+  .sidebar .gym-block span { font-size: min(var(--t-xs), 1.8vh); }
   .sidebar a.active { font-weight: 600; }
   .main { padding: 32px 36px 56px; }
 }
@@ -288,6 +298,7 @@ html[data-vt="tab"]::view-transition-new(page) { animation: vt-settle 110ms ease
 }
 .btn.small { min-height: 36px; padding: 0 14px; font-size: var(--t-sm); }
 .btn.block { width: 100%; }
+.btn svg { flex: none; } /* long words must not squeeze the icon */
 .icon-btn { width: 42px; height: 42px; min-height: 42px; padding: 0; border-radius: 50%; }
 .row { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
 .row.end { justify-content: flex-end; }
@@ -385,10 +396,15 @@ button.item:disabled { cursor: default; }
 .item .meta > * { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .grid-2 > .field { align-content: start; } /* a longer hint next door must not stretch this box */
 .item .meta.wrap > * { white-space: normal; overflow: visible; }
+.avatar, .icon-btn { flex: none; }
+.nb { white-space: nowrap; }
+.list.wrap .item { flex-wrap: wrap; }
+.list.wrap .main-col { flex: 1 1 6em; }
+.list.wrap .main-col ~ * { margin-left: auto; }
 .list.wrap .title, .item.roomy .title { white-space: normal; overflow: visible; overflow-wrap: break-word; }
 @media (max-width: 719px) { .item.roomy { flex-wrap: wrap; } .item.roomy .main-col { flex-basis: 60%; } .item.roomy .end-col { flex: 1 0 100%; display: flex; flex-wrap: wrap; padding-left: 52px; } }
 .sheet .btn.block { white-space: normal; padding-block: 8px; line-height: 1.3; }
-.sheet .btn svg { flex: none; }
+.field { grid-template-columns: minmax(0, 1fr); }
 .print-only { display: none; }
 .item .end-col { text-align: right; display: grid; gap: 4px; justify-items: end; flex: none; }
 .avatar {

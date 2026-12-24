@@ -56,9 +56,9 @@ export function ClientPicker({ value, onChange }: { value: ClientLite | null; on
     return (
       <div className="picked">
         <span className="avatar" aria-hidden>{initials(value.full_name)}</span>
-        <span style={{ flex: 1, minWidth: 0, display: 'grid' }}>
+        <span style={{ flex: '1 1 9em', minWidth: 0, display: 'grid' }}>
           <b>{value.full_name}</b>
-          <span className="muted" style={{ fontSize: 'var(--t-sm)' }}>{value.phone} · {w.visits(value.visit_count)}</span>
+          <span className="muted" style={{ fontSize: 'var(--t-sm)' }}><span className="nb">{value.phone}</span> · <span className="nb">{w.visits(value.visit_count)}</span></span>
         </span>
         <button type="button" className="btn small ghost" onClick={() => onChange(null)}>{t('change')}</button>
       </div>
@@ -128,9 +128,8 @@ export function ServicePicker({ value, onChange }: { value: string[]; onChange: 
             {g.items.map((s) => (
               <label key={s.id} className="check-row">
                 <input type="checkbox" checked={sel.has(s.id)} onChange={() => onChange(sel.has(s.id) ? value.filter((x) => x !== s.id) : [...value, s.id])} />
-                <span className="grow">{s.name}</span>
-                <span className="muted num" style={{ fontSize: 'var(--t-sm)' }}>{t('min', s.duration_min)}</span>
-                <span className="num" style={{ width: 76, textAlign: 'right', fontWeight: 600 }}>{formatINR(s.price_paise)}</span>
+                <span className="grow">{s.name}<span className="muted num" style={{ display: 'block', fontSize: 'var(--t-sm)' }}>{t('min', s.duration_min)}</span></span>
+                <span className="num" style={{ marginLeft: 'auto', fontWeight: 600 }}>{formatINR(s.price_paise)}</span>
               </label>
             ))}
           </div>

@@ -67,7 +67,7 @@ export function EasyBook({ onClose, startDate }: { onClose: () => void; startDat
       <CheckCircle2 size={72} strokeWidth={1.6} aria-hidden />
       <h1>{w.booked}</h1>
       <p className="ez-amount">{client?.full_name}</p>
-      <p>{dayName(date)}, {time12(hhmm(time ?? 0))}, {person?.display_name}</p>
+      <p>{dayName(date)}, <span className="nb">{time12(hhmm(time ?? 0))}</span>, {person?.display_name}</p>
       <Link className="btn primary block ez-go" to={`/s/${salon.slug}/calendar?d=${date}`} onClick={onClose}>{w.bookedSeeDay}</Link>
       <button type="button" className="btn block ez-go" onClick={() => { setClient(null); setPicked([]); setStaff(''); setTime(null); save.reset(); setStep(1); }}>{w.bookAnother}</button>
       <Link className="btn ghost block" to={`/s/${salon.slug}`}>{w.home}</Link>
@@ -87,7 +87,7 @@ export function EasyBook({ onClose, startDate }: { onClose: () => void; startDat
     <Step n={4} of={4} title={w.when} onBack={back} foot={<div className="stack">
       {save.error && <Problem tone="warn">{w.problem(errorMessage(save.error))}</Problem>}
       <button type="button" className="btn primary block ez-go ez-two" disabled={time === null || save.isPending} onClick={() => save.mutate()}>
-        {save.isPending ? <span className="spinner" /> : <><span>{w.bookIt}</span>{time !== null && <span className="num">{dayName(date)}, {time12(hhmm(time))}</span>}</>}</button></div>}>
+        {save.isPending ? <span className="spinner" /> : <><span>{w.bookIt}</span>{time !== null && <span className="num">{dayName(date)}, <span className="nb">{time12(hhmm(time))}</span></span>}</>}</button></div>}>
       <p className="ez-for"><b>{client?.full_name}</b> {person?.display_name}</p>
       <div className="ez-days">{Array.from({ length: 7 }, (_, i) => addDays(today, i)).map((d) => (
         <button key={d} type="button" aria-pressed={date === d} onClick={() => { setDate(d); setTime(null); }}>{dayName(d)}</button>))}</div>

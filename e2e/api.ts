@@ -36,7 +36,8 @@ export async function stub(page: Page, role?: 'owner' | 'stylist', over: Record<
       user: { id: uid, email: 'test@example.com', aud: 'authenticated', app_metadata: userMeta, user_metadata: {}, created_at: at(9) } };
     await page.addInitScript((s) => localStorage.setItem('sb-rcsqahulcjzdacmvqvem-auth-token', JSON.stringify(s)), session);
   }
-  const me = { ...person(2, 'Anu', '#EB6834', role ?? 'owner'), user_id: uid };
+  const cl = { ...client, ...(over.client as object) }, sal = { ...salon, ...(over.salon as object) };
+  const me = { ...person(2, 'Anu', '#EB6834', role ?? 'owner'), user_id: uid, ...(over.me as object) };
   const team = [me, person(3, 'Rinu', '#2A78D6'), person(4, 'Sajith', '#1BAF7A'), ...((over.team as ReturnType<typeof person>[]) ?? [])];
   const money = role === 'owner' ? { revenue_today: 1845000, collected_today: 1845000, bills_today: 23, methods_today: { upi: 1135000, cash: 710000 }, dues_paise: 120000, revenue_month: 32000000, expenses_month: 9000000, last7: [] } : {};
   let cancelled = false;
@@ -55,12 +56,12 @@ export async function stub(page: Page, role?: 'owner' | 'stylist', over: Record<
     ...over,
   };
   const tables: Record<string, unknown[]> = {
-    salons: (over.salons as unknown[]) ?? [salon], salon_staff: team, salon_subscriptions: [{ salon_id: id(1), plan: 'trial', status: 'trialing', trial_ends_at: new Date(now + 9 * 864e5).toISOString(), paid_until: null, complimentary: false, ...sub }],
+    salons: (over.salons as unknown[]) ?? [sal], salon_staff: team, salon_subscriptions: [{ salon_id: id(1), plan: 'trial', status: 'trialing', trial_ends_at: new Date(now + 9 * 864e5).toISOString(), paid_until: null, complimentary: false, ...sub }],
     saas_prices: [['starter', 499], ['growth', 999], ['pro', 1999]].flatMap(([plan, r]) => [{ plan, period: 'month', amount_paise: Number(r) * 100 }, { plan, period: 'year', amount_paise: Number(r) * 1000 }]), saas_payments: (over.saas_payments as unknown[]) ?? [],
-    role_permissions: (PERMS[role ?? 'owner'] ?? []).map((permission) => ({ permission })), services, service_categories: [{ id: id(10), salon_id: id(1), name: 'Hair', sort: 1 }],
-    products, clients: [client], appointments: appts, time_off: [], expenses: [], stock_moves: [],
+    role_permissions: (PERMS[role ?? 'owner'] ?? []).map((permission) => ({ permission })), services: (over.services as unknown[]) ?? services, service_categories: [{ id: id(10), salon_id: id(1), name: 'Hair', sort: 1 }],
+    products, clients: [cl], appointments: appts.map((a, i) => ({ ...a, clients: cl, ...((over.appts as object[]) ?? [])[i] })), time_off: [], expenses: [], stock_moves: [],
     invoices: role === 'stylist' ? [] : [{ id: id(70), invoice_no: 'GS-2612-0042', created_at: at(12), status: 'paid', subtotal_paise: 223000, discount_paise: 0, taxable_paise: 200000, tax_paise: 23000, total_paise: 223000, tip_paise: 0,
-      paid_paise: 223000, gst_rate_bp: 500, notes: null, void_reason: null, client_id: client.id, clients: client, payments: [{ id: id(71), method: 'upi', amount_paise: 223000, status: 'ok', created_at: at(12) }],
+      paid_paise: 223000, gst_rate_bp: 500, notes: null, void_reason: null, client_id: cl.id, clients: cl, ...(over.invoice as object), payments: [{ id: id(71), method: 'upi', amount_paise: 223000, status: 'ok', created_at: at(12) }],
       invoice_items: [{ id: id(72), kind: 'service', name: 'Hair spa', qty: 1, total_paise: 105000, staff_id: id(2), sort: 1, gst_rate_bp: 500, taxable_paise: 100000, tax_paise: 5000 },
         { id: id(73), kind: 'product', name: 'Argan oil shampoo', qty: 1, total_paise: 118000, staff_id: id(2), sort: 2, gst_rate_bp: 1800, taxable_paise: 100000, tax_paise: 18000 }] }],
   };

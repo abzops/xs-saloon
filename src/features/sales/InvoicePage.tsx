@@ -49,7 +49,7 @@ export function InvoicePage() {
   if (!d) return <Empty title={t('billNotFound')} />;
   const english = w.locale === 'en-IN';
   // On the screen the date follows the language; on paper it stays in English.
-  const stamp = (iso: string) => (english ? formatDateTime(iso, salon.timezone) : <><span className="screen-only">{formatDay(dateOf(iso, salon.timezone), { day: 'numeric', month: 'short', year: 'numeric' }, w.locale)}, {formatTime(iso, salon.timezone)}</span><span className="print-only">{formatDateTime(iso, salon.timezone)}</span></>);
+  const stamp = (iso: string) => (english ? formatDateTime(iso, salon.timezone).replace(/\s(?=[ap]m$)/i, '\u00a0') : <><span className="screen-only">{formatDay(dateOf(iso, salon.timezone), { day: 'numeric', month: 'short', year: 'numeric' }, w.locale)}, <span className="nb">{formatTime(iso, salon.timezone)}</span></span><span className="print-only">{formatDateTime(iso, salon.timezone)}</span></>);
   const items = [...d.invoice_items].sort((a, b) => a.sort - b.sort);
   // GST grouped by rate; bills made before per-line GST fall back to the bill's own rate.
   const taxRows = Object.values(items.filter((i) => i.tax_paise > 0).reduce<Record<number, { rate: number; taxable: number; tax: number }>>((a, i) => {
@@ -78,9 +78,9 @@ export function InvoicePage() {
   return (
     <div className="stack lg">
       <BackLink className="btn ghost small" to={`${base}/sales`} style={{ justifySelf: 'start' }}>← {t('backToSales')}</BackLink>
-      {fresh && <Notice tone="ok"><b>{t('billSaved')}</b> {d.invoice_no}</Notice>}
+      {fresh && <Notice tone="ok"><b>{t('billSaved')}</b> <span className="nb">{d.invoice_no}</span></Notice>}
       <div className="page-head">
-        <h1 className="num">{d.invoice_no}</h1>
+        <h1 className="num nb bill-no">{d.invoice_no}</h1>
         <StatusBadge status={d.status} label={of('s', d.status)} />
       </div>
 
