@@ -154,9 +154,11 @@ export function CalendarPage() {
 
       <div className="cal-bar">
         <span className="day-title">{formatDay(date, { weekday: 'long', day: 'numeric', month: 'short' })}</span>
+        <span className="day-nav">
         <button className="btn icon-btn" onClick={() => set('d', addDays(date, -1))} aria-label="Previous day"><ChevronLeft size={20} /></button>
         <button className="btn small" disabled={isToday} onClick={() => set('d', null)}>Today</button>
         <button className="btn icon-btn" onClick={() => set('d', addDays(date, 1))} aria-label="Next day"><ChevronRight size={20} /></button>
+        </span>
         <input type="date" className="input" value={date} onChange={(e) => e.target.value && set('d', e.target.value)} aria-label="Pick a date" />
         <Select style={{ width: 'auto', minHeight: 42 }} value={staffFilter} onChange={(e) => setStaffFilter(e.target.value)} aria-label="Team member">
           <option value="">Whole team</option>
@@ -403,6 +405,7 @@ function LeaveSheet({ date, onClose }: { date: string; onClose: () => void }) {
       onClose();
     },
   });
+  const [asking, setAsking] = useState('');   // one tap never removes a leave: the row asks first (UI/UX, 25 Dec)
   const remove = useMutation({
     mutationFn: (id: string) => rpc('remove_time_off', { p_salon: salon.id, p_id: id }),
     onSuccess: async () => { await refresh('time-off'); toast(t('leaveRemoved')); },
@@ -434,11 +437,15 @@ function LeaveSheet({ date, onClose }: { date: string; onClose: () => void }) {
         {add.error && <Notice tone="bad">{w.problem(errorMessage(add.error))}</Notice>}
         <button className="btn primary block xl" disabled={add.isPending || !who || !from || !to}>{t('addLeave')}</button>
         {!!upcoming.data?.length && <ul className="list grouped wrap">{upcoming.data.map((o) => (
-          <li key={o.id} className="item" style={{ cursor: 'default' }}>
+          <li key={o.id} className="item" style={{ cursor: 'default', flexWrap: 'wrap' }}>
             <span className="main-col"><span className="title">{o.staff_id ? staffName(o.staff_id) : t('closedDay')}</span>
               <span className="meta"><span>{span(o)}</span>{o.reason && <span>{o.reason}</span>}</span></span>
             {(boss || (o.staff_id && (me.role !== 'stylist' || o.staff_id === me.id))) &&
-              <button type="button" className="btn small ghost" disabled={remove.isPending} onClick={() => remove.mutate(o.id)}>{t('remove')}</button>}
+              (asking === o.id
+                ? <span className="ask-row" role="group" aria-label={t('removeLeave')}><b>{t('removeLeave')}</b>
+                  <button type="button" className="btn small" autoFocus onClick={() => setAsking('')}>{t('keepIt')}</button>
+                  <button type="button" className="btn small danger" disabled={remove.isPending} onClick={() => remove.mutate(o.id)}>{t('remove')}</button></span>
+                : <button type="button" className="btn small ghost" onClick={() => setAsking(o.id)}>{t('remove')}</button>)}
           </li>))}</ul>}
       </form>
     </Sheet>
