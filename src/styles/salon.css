@@ -90,6 +90,7 @@
 .discount .segmented { flex: none; flex-wrap: nowrap; }
 .cart-boxes { display: flex; flex-wrap: wrap; gap: 8px; }
 .cart-boxes .select { flex: 1 1 9em; width: auto; }
+@media (max-width: 719px) { input.input.sm { font-size: max(16px, var(--t-sm)) !important; } } /* below 16px an iPhone zooms the page */
 .input.sm { min-height: 36px; padding: 0 12px; font-size: var(--t-sm); border-radius: 10px; }
 .input.select.sm { padding: 4px 34px 4px 12px; background-position: right 12px center; }
 .input.price { width: 7em; text-align: right; }

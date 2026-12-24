@@ -76,7 +76,7 @@ export function SettingsPage() {
         {owner && <>
           <label className="check-row" style={{ padding: 0 }}><input type="checkbox" checked={f.booking_enabled} onChange={(e) => setF({ ...f, booking_enabled: e.target.checked })} />
             <span className="grow">Accept online bookings</span></label>
-          <Field label="Note shown to clients (optional)"><input className="input" value={f.booking_note} onChange={set('booking_note')} placeholder="e.g. Please arrive 5 minutes early" /></Field>
+          <Field label="Note shown to clients (optional)"><input className="input" value={f.booking_note} onChange={set('booking_note')} placeholder="e.g. Come 5 minutes early" /></Field>
         </>}
       </section>}
 

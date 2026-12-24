@@ -28,7 +28,9 @@ html[data-view="easy"] .sheet .btn .btn-text { display: inline; } /* no button w
 .ez-tile.main small { color: inherit; opacity: 0.85; }
 .ez-tile:active, .ez-row:active { transform: scale(0.985); }
 .ez-sales { display: flex; align-items: center; gap: 10px; padding: 18px 16px; border-radius: var(--r-lg); background: var(--paper); box-shadow: var(--elev-1); color: var(--ink); text-decoration: none; }
-.ez-sales span { flex: 1; font-weight: 600; } .ez-sales small { display: block; font-weight: 400; color: var(--graphite); font-size: 0.86rem; }
+/* a big amount goes under the words when it doesn't fit beside them */
+.ez-sales .sum { flex: 1; min-width: 0; display: flex; flex-wrap: wrap; align-items: center; gap: 2px 10px; }
+.ez-sales .sum > span { flex: 1 1 6em; min-width: min-content; font-weight: 600; } .ez-sales small { display: block; font-weight: 400; color: var(--graphite); font-size: 0.86rem; }
 .ez-sales svg { flex: none; }
 .ez-sales b { font-size: 1.5rem; letter-spacing: -0.02em; }
 

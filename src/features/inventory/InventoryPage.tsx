@@ -102,7 +102,7 @@ function ProductSheet({ p, onClose }: { p: Partial<Product>; onClose: () => void
   return (
     <Sheet title={p.id ? 'Edit product' : 'Add product'} onClose={onClose}>
       <form className="stack lg" onSubmit={(e) => { e.preventDefault(); save.mutate('active'); }}>
-        <Field label="Name"><input className="input" value={f.name} onChange={(e) => setF({ ...f, name: e.target.value })} placeholder="e.g. Argan Oil Shampoo 250 ml" /></Field>
+        <Field label="Name"><input className="input" value={f.name} onChange={(e) => setF({ ...f, name: e.target.value })} placeholder="e.g. Argan shampoo" /></Field>
         <div className="grid-2">
           <Field label="Brand"><input className="input" value={f.brand} onChange={(e) => setF({ ...f, brand: e.target.value })} /></Field>
           <Field label="Type"><Select value={f.kind} onChange={(e) => setF({ ...f, kind: e.target.value as Product['kind'] })}>

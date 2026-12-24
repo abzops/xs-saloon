@@ -308,7 +308,7 @@ function AppointmentDetail({ a, onClose, onEdit }: { a: Appointment; onClose: ()
         <div className="detail-head">
           <span className="avatar" aria-hidden>{initials(a.clients?.full_name ?? '?')}</span>
           <div style={{ flex: 1, minWidth: 0 }}>
-            <Link to={`${base}/clients/${a.client_id}`} style={{ textDecoration: 'none' }}><h2 style={{ fontSize: 'var(--t-lg)' }}>{a.clients?.full_name}</h2></Link>
+            <Link to={`${base}/clients/${a.client_id}`} style={{ textDecoration: 'none' }}><h2 style={{ fontSize: 'min(var(--t-lg), 5vw)' }}>{a.clients?.full_name}</h2></Link>
             <p className="muted" style={{ fontSize: 'var(--t-sm)' }}><span className="nb">{a.clients?.phone}</span> · <span className="nb">{w.visits(a.clients?.visit_count ?? 0)}</span></p>
           </div>
           <a className="btn icon-btn" href={`tel:${a.clients?.phone}`} aria-label={t('call')}><Phone size={18} /></a>

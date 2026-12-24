@@ -320,7 +320,7 @@ test('Easy view: new password for a username login, not for an email login', asy
   expect(calls.find((c) => c.fn === 'save_staff')?.body).toMatchObject({ p_staff: id(5), p_status: 'inactive', p_commission_bp: 1000, p_work_days: [0, 1, 2, 3, 4, 5, 6] });
   await page.getByRole('button', { name: /Meera/ }).click();
   await page.getByRole('link', { name: /Work days/ }).click();
-  await expect(page.getByRole('dialog').getByLabel('Username')).toHaveValue('meera.glow');
+  await expect(page.getByRole('dialog').getByLabel('Username')).toHaveText('meera.glow');
 });
 
 test('Easy view: when the plan has no login left, the person is saved without one', async ({ page }) => {

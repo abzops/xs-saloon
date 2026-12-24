@@ -1,5 +1,6 @@
 // A long name (or hint) in a one-line box: the letters get a little smaller instead of running out of the box.
-const SMALLEST = 13;
+// Never under 16px: an iPhone zooms the page when a smaller box is tapped. A longer text scrolls with the cursor.
+const SMALLEST = 16;
 const TEXT = 'input.input:is(:not([type]), [type="search"], [type="text"], [type="email"], [type="tel"], [type="number"])';
 
 const pen = document.createElement('canvas').getContext('2d');

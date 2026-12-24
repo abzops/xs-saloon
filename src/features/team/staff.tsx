@@ -64,6 +64,13 @@ export function Username({ value, whole = false }: { value: string; whole?: bool
   return <span className="cred-value" style={{ fontSize: `min(1.35rem, calc(100cqw / ${(longest * 0.72).toFixed(1)}))` }}>{parts.map((p, i) => <span key={i}>{i > 0 && <wbr />}{p}</span>)}</span>;
 }
 
+/** A username in a list: whole, and it may only turn after its dot. */
+export function UsernameText({ value }: { value: string }) {
+  const parts = value.split(/(?<=\.)/);
+  const longest = Math.max(...parts.map((p) => p.length));
+  return <span className="cred-value" style={{ fontSize: `min(1em, ${(60 / (longest * 0.62)).toFixed(1)}vw)` }}>{parts.map((p, i) => <span key={i}>{i > 0 && <wbr />}{p}</span>)}</span>;
+}
+
 /** Shown once: the username, the password and one big WhatsApp button. */
 export function LoginDetails({ made: { creds, reset }, preview = false, words }: { made: Made; preview?: boolean; words?: AppLang }) {
   const { salon } = useSalon();

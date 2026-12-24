@@ -64,25 +64,85 @@ test('typing in a sheet keeps the keyboard when the page behind refreshes', asyn
   await expect(reason).toHaveValue('Family');
 });
 
+// Every moment around the end of a popup, in thousandths of a second.
+const MOMENTS = [0, 10, 40, 70, 78, 80, 81, 82, 83, 84, 85, 86, 87, 90, 100, 140];
+/** Close the popup and, `ms` after it is gone, press something else. */
+const closeThen = (page: Page, selector: string, ms: number) => page.evaluate(([selector, ms]) => new Promise<void>((done) => {
+  const seen = new MutationObserver(() => {
+    if (document.querySelector('[role="dialog"]')) return;
+    seen.disconnect();
+    const at = performance.now() + (ms as number);
+    const press = () => { if (performance.now() < at) { setTimeout(press, 0); return; } document.querySelector<HTMLElement>(selector as string)!.click(); done(); };
+    press();
+  });
+  seen.observe(document.body, { childList: true, subtree: true });
+  document.querySelector<HTMLElement>('[role="dialog"] [data-close]')!.click();
+}), [selector, ms] as const);
+
 test('a popup opened just as another one closes stays open', async ({ page }) => {
   await stub(page, 'owner');
   await page.goto('/s/glow/clients');
   await page.goto('/s/glow/team');
-  const add = page.getByRole('button', { name: 'Add team member' });
-  await add.click();
+  await page.getByRole('button', { name: 'Add team member' }).click();
   await expect(page.getByRole('dialog')).toBeVisible();
-  // the worst moment: the app has asked the browser to go back, and the browser has not answered yet
-  await page.evaluate(() => {
-    const back = window.history.back.bind(window.history);
-    window.history.back = () => { back(); window.history.back = back; document.querySelector<HTMLElement>('[aria-label="Add team member"]')!.click(); };
-  });
-  await page.getByRole('dialog').getByRole('button', { name: 'Close' }).click();
-  await page.waitForTimeout(1200);
-  await expect(page.getByRole('dialog')).toHaveCount(1);
+  for (const ms of MOMENTS) {
+    await closeThen(page, '[aria-label="Add team member"]', ms);
+    await page.waitForTimeout(450);
+    await expect(page.getByRole('dialog'), `opened ${ms} ms after`).toHaveCount(1);
+  }
   // and Back still works for it, once
   await page.goBack();
   await expect(page.getByRole('dialog')).toHaveCount(0);
   await expect(page).toHaveURL(/\/team$/);
   await page.goBack();
   await expect(page).toHaveURL(/\/clients$/);
+});
+
+test('a page opened just as a popup closes is not undone', async ({ page }) => {
+  await stub(page, 'owner');
+  await page.goto('/s/glow/clients');
+  await page.goto('/s/glow/team');
+  for (const ms of MOMENTS) {
+    await page.getByRole('button', { name: 'Add team member' }).click();
+    await expect(page.getByRole('dialog')).toBeVisible();
+    await closeThen(page, 'a[href$="/calendar"]', ms);
+    await page.waitForTimeout(250);
+    await expect(page, `pressed ${ms} ms after`).toHaveURL(/\/calendar$/);
+    await expect(page.locator('.cal')).toBeVisible();
+    // one Back goes to the page before
+    await page.goBack();
+    await expect(page).toHaveURL(/\/team$/);
+  }
+  await page.goBack();
+  await expect(page).toHaveURL(/\/clients$/);
+});
+
+test('a full page load just after a popup closes is not cancelled, and Back passes over the popup', async ({ page }) => {
+  await stub(page, 'owner');
+  await page.goto('/s/glow/clients');
+  await page.goto('/s/glow/team');
+  for (const ms of [0, 60, 80, 84, 100]) {
+    await page.getByRole('button', { name: 'Add team member' }).click();
+    await page.getByRole('dialog').getByRole('button', { name: 'Close' }).click();
+    await expect(page.getByRole('dialog')).toHaveCount(0);
+    await page.waitForTimeout(ms);
+    await page.goto('/s/glow/services');
+    await expect(page.getByRole('heading', { name: 'Services' })).toBeVisible();
+    await page.goBack();
+    await expect(page).toHaveURL(/\/team$/);
+    await expect(page.getByRole('button', { name: 'Add team member' })).toBeVisible();
+  }
+  await page.goBack();
+  await expect(page).toHaveURL(/\/clients$/);
+});
+
+test('a page opened from a link inside a popup: one Back returns', async ({ page }) => {
+  await stub(page, 'owner');
+  await page.goto('/s/glow/calendar');
+  await page.locator('.appt').first().click();
+  await page.getByRole('dialog').locator('a[href*="/clients/"]').first().click();
+  await expect(page).toHaveURL(/\/clients\//);
+  await expect(page.getByRole('dialog')).toHaveCount(0);
+  await page.goBack();
+  await expect(page).toHaveURL(/\/calendar/);
 });

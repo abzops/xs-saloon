@@ -87,7 +87,9 @@ body {
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
 }
-h1, h2, h3 { font-weight: 600; margin: 0; letter-spacing: -0.015em; }
+/* Titles hold names people type: a very long word breaks instead of running off the screen, on every page. */
+h1, h2, h3 { font-weight: 600; margin: 0; letter-spacing: -0.015em; min-width: 0; max-width: 100%; overflow-wrap: break-word; }
+:where(div, header, section, span):has(> :is(h1, h2, h3)) { min-width: 0; }
 h1 { font-size: var(--t-xl); line-height: 1.2; letter-spacing: -0.022em; }
 h2 { font-size: var(--t-base); line-height: 1.35; }
 h3 { font-size: var(--t-base); line-height: 1.35; }
@@ -523,7 +525,8 @@ body:has(.overlay) .toasts { top: calc(12px + env(safe-area-inset-top)); bottom:
 /* ---------- Detail ---------- */
 .detail-head { display: flex; gap: 16px; align-items: center; }
 .detail-head .avatar { width: 56px; height: 56px; font-size: min(var(--t-md), 17px); }
-.detail-head h1 { font-size: var(--t-xl); }
+.detail-head > :not(.avatar) { min-width: 0; }
+.detail-head h1 { font-size: min(var(--t-xl), 7vw); }
 .kv { display: grid; grid-template-columns: max-content 1fr; gap: 10px 20px; margin: 0; }
 .kv dt { color: var(--graphite); }
 .kv dd { margin: 0; min-width: 0; overflow-wrap: anywhere; }

@@ -45,7 +45,7 @@ export function EasyHome() {
         <Link className="ez-tile" to={`${base}/clients`}><Search size={34} /><b>{w.findClient}</b><small>{w.findClientSub}</small></Link>
       </nav>
       {s.revenue_today !== undefined && (can('billing.create') || can('reports.view')) && (
-        <Link className="ez-sales" to={`${base}/sales`}><span>{w.salesToday}<small>{w.nBills(s.bills_today ?? 0)}</small></span><b className="num">{formatINR(s.revenue_today)}</b><ChevronRight size={24} aria-hidden /></Link>)}
+        <Link className="ez-sales" to={`${base}/sales`}><span className="sum"><span>{w.salesToday}<small>{w.nBills(s.bills_today ?? 0)}</small></span><b className="num">{formatINR(s.revenue_today)}</b></span><ChevronRight size={24} aria-hidden /></Link>)}
       {role === 'owner' && s.clients_total === 0 && (
         <section className="stack"><h2>{w.start}</h2><div className="ez-list">
           {([['services', w.startServices], ['team', w.startTeam], ['settings', w.startHours]] as const).map(([to, label]) => (

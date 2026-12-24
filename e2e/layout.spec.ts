@@ -21,7 +21,7 @@ const problems = (page: Page, width: number) => page.evaluate((width) => {
     const r = e.getBoundingClientRect();
     if ((r.right > width + 1 || r.left < -1) && !e.closest('.cal, .table-wrap, .lp-win')) out.push(`off screen (${Math.round(r.left)} to ${Math.round(r.right)} of ${width}): ${name(e)}`);
     const css = getComputedStyle(e);
-    if (css.overflowX !== 'visible' && css.overflowX !== 'auto' && e.scrollWidth > e.clientWidth + 1 && e.clientWidth > 0 && !e.closest('.appt, .lp-win')) out.push(`text cut: ${name(e)} ${(e as HTMLInputElement).value ?? ''}`);
+    if (css.overflowX !== 'visible' && css.overflowX !== 'auto' && e.scrollWidth > e.clientWidth + 1 && e.clientWidth > 0 && !(e instanceof HTMLInputElement && !e.readOnly) && !e.closest('.appt, .lp-win')) out.push(`text cut: ${name(e)} ${(e as HTMLInputElement).value ?? ''}`);
     // text that sticks out of its own button
     if (e.matches('button:not(.appt), a.btn')) {
       const range = document.createRange(); range.selectNodeContents(e);
@@ -57,6 +57,8 @@ const problems = (page: Page, width: number) => page.evaluate((width) => {
     ruler.font = `${css.fontWeight} ${css.fontSize} ${css.fontFamily}`;
     if (ruler.measureText(text).width > e.offsetWidth - parseFloat(css.paddingLeft) - parseFloat(css.paddingRight) + 1) out.push(`value cut: "${text}" ${Math.round(ruler.measureText(text).width)} in ${e.offsetWidth} px, ${e.className}`);
   }
+  // a box you type in is never under 16px on a phone: an iPhone would zoom the page
+  if (width < 720) for (const e of shown) if (e.matches('input:not([type="checkbox"], [type="radio"], [type="color"]), textarea') && parseFloat(getComputedStyle(e).fontSize) < 16) out.push(`letters under 16px: ${name(e)}`);
   // a word is never split over two lines (a username may turn after its dot)
   const words = document.createTreeWalker(top, NodeFilter.SHOW_TEXT);
   for (let n = words.nextNode(); n; n = words.nextNode()) {
@@ -367,6 +369,20 @@ test.describe('layout', () => {
       const light = await page.locator('.receipt').evaluate((r) => [...r.querySelectorAll('*')].filter((e) => e.childNodes.length && getComputedStyle(e).color.match(/\d+/g)!.slice(0, 3).some((c) => +c > 180)).map((e) => e.textContent!.slice(0, 30)));
       expect.soft(light, 'pale text on paper').toEqual([]);
       if (SHOTS) await page.screenshot({ path: `${SHOTS}/${size.name}-${lang}-${text}-57-print.png`, fullPage: true });
+    });
+    test('very long words: today\'s sale, client title, username (retest 19:20)', async ({ page }) => {
+      const who = lang === 'ml' ? 'തെക്കേപ്പറമ്പിൽ ഗോപാലകൃഷ്ണൻ' : 'Thekkeparambil Gopalakrishnan';
+      const day = new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Kolkata' }).format(new Date());
+      await open(page, { ...RETEST, client: { ...RETEST.client, full_name: who }, team: [{ ...LONG.team[0], display_name: who, username: 'gopalakrishnan.sreelakshmi11' }, LONG.team[1]],
+        dashboard_summary: { today: day, appts_today: 13, clients_total: 1260, revenue_today: 2081655, bills_today: 23 } }, '/s/glow');
+      const wide = async (at: string) => expect.soft(await page.evaluate(() => document.documentElement.scrollWidth), `${at} is not wider than the screen`).toBeLessThanOrEqual(size.width);
+      await page.locator('.ez-sales').waitFor(); await check(page, '57a-home'); await wide('Home');
+      if (SHOTS) { await page.locator('.ez-sales').scrollIntoViewIfNeeded(); await page.screenshot({ path: `${SHOTS}/${size.name}-${lang}-${text}-57a-sale.png` }); }
+      await page.goto(`/s/glow/clients/${id(30)}`); await page.locator('.detail-head').waitFor(); await check(page, '57b-client'); await wide('Client page');
+      await page.goto('/s/glow/team?full=1'); await page.locator('.item').first().waitFor(); await check(page, '57c-team'); await wide('Team');
+      await page.locator('.item', { hasText: 'gopala' }).click(); await page.locator('.sheet').waitFor(); await page.waitForTimeout(450); await check(page, '57d-person');
+      // a word longer than any screen still breaks
+      await page.goto(`/s/glow/clients/${id(30)}`); await page.locator('.detail-head h1').evaluate((e) => { e.textContent = 'Venkatanarasimharajuvaripeta'.repeat(3); }); await wide('Client page with one endless word');
     });
     // ───── Every other page, with long names, in Easy and Full view ─────
     const long = lang === 'ml'

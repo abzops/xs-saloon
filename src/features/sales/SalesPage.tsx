@@ -52,7 +52,7 @@ export function SalesPage() {
       </div>
       <div className="stack">
         <div className="search"><Search size={18} />
-          <input className="input" type="search" placeholder="Bill number, client or phone" value={search} onChange={(e) => setSearch(e.target.value)} aria-label="Search bills" /></div>
+          <input className="input" type="search" placeholder="Bill no., name or phone" value={search} onChange={(e) => setSearch(e.target.value)} aria-label="Search bills" /></div>
         <div className="row">
           <Segmented label="Filter bills" value={filter} onChange={(v) => setParams((p) => { p.set('filter', v); return p; }, { replace: true })}
             options={[{ value: 'all', label: 'All' }, { value: 'due', label: 'Dues' }, { value: 'void', label: 'Void' }]} />

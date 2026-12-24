@@ -7,7 +7,7 @@ import { time12 } from '../../lib/dates';
 import { errorMessage } from '../../lib/errors';
 import { ROLE_LABEL, type Role, type Staff } from '../../lib/types';
 import { useWords } from '../easy/words';
-import { canMakeLogin, COLORS, LoginDetails, useLoginRoom, useSaveStaff, useStaffLogin, type Made } from './staff';
+import { canMakeLogin, COLORS, LoginDetails, useLoginRoom, useSaveStaff, useStaffLogin, type Made, UsernameText } from './staff';
 
 const DAYS = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
 const ROLE_HINT: Record<Role, string> = {
@@ -44,7 +44,7 @@ export function TeamPage() {
                 <span className="avatar" aria-hidden style={{ boxShadow: `inset 0 0 0 2px ${s.color}` }}>{initials(s.display_name)}</span>
                 <span className="main-col">
                   <span className="title">{s.display_name}{s.id === me.id && <span className="muted"> (you)</span>}</span>
-                  <span className="meta wrap"><span>{s.title || ROLE_LABEL[s.role]}</span>{s.username && <span>{s.username}</span>}
+                  <span className="meta wrap"><span>{s.title || ROLE_LABEL[s.role]}</span>{s.username && <UsernameText value={s.username} />}
                     {s.bookable && <span>{s.work_days.length === 7 ? 'Every day' : s.work_days.map((d) => DAYS[d]).join(' ')}{s.work_start && s.work_end ? ` · ${time12(s.work_start.slice(0, 5))}–${time12(s.work_end.slice(0, 5))}` : ''}</span>}
                     {s.commission_bp > 0 && (manage || can('reports.view') || s.id === me.id) && <span>{s.commission_bp / 100}% commission</span>}</span>
                 </span>
@@ -103,9 +103,9 @@ function StaffSheet({ s, onClose, onMade }: { s: Partial<Staff>; onClose: () => 
           <Select value={f.role} onChange={(e) => setF({ ...f, role: e.target.value as Role })}>
             {(Object.keys(ROLE_LABEL) as Role[]).filter((r) => r !== 'owner' || !s.username).map((r) => <option key={r} value={r}>{ROLE_LABEL[r]}</option>)}</Select>
         </Field>
-        <div className="grid-2">
+        <div className={s.username ? 'stack lg' : 'grid-2'}>
           <Field label="WhatsApp number" hint={newLogin ? 'You send the login here' : undefined}><input className="input" inputMode="tel" value={f.phone} onChange={(e) => setF({ ...f, phone: e.target.value })} /></Field>
-          {s.username ? <Field label="Username" hint="They sign in with this and their password"><input className="input" value={s.username} readOnly /></Field>
+          {s.username ? <Field label="Username" hint="They sign in with this and their password"><output className="input link-box"><UsernameText value={s.username} /></output></Field>
             : (f.role === 'owner' || s.email || s.user_id) && <Field label="Login email" hint={s.user_id ? 'They sign in with this email' : 'They sign up with this email to get access'}>
               <input className="input" type="email" disabled={!!s.user_id} value={f.email} onChange={(e) => setF({ ...f, email: e.target.value })} /></Field>}
         </div>
