@@ -73,7 +73,7 @@ const problems = (page: Page, width: number) => page.evaluate((width) => {
   for (const e of top.querySelectorAll<HTMLInputElement>('input[placeholder]')) {
     if (e.value || !e.checkVisibility()) continue;
     const css = getComputedStyle(e); pen.font = `${css.fontWeight} ${getComputedStyle(e, '::placeholder').fontSize} ${css.fontFamily}`;
-    if (pen.measureText(e.placeholder).width > e.offsetWidth - parseFloat(css.paddingLeft) - parseFloat(css.paddingRight) + 1) out.push(`hint cut: "${e.placeholder}"`);
+    if (pen.measureText(e.placeholder).width > e.offsetWidth - parseFloat(css.paddingLeft) - parseFloat(css.paddingRight) - (e.type === 'search' ? parseFloat(css.fontSize) : 0) + 1) out.push(`hint cut: "${e.placeholder}"`);
   }
   // icons keep their size, and text keeps off icons, other text and the button's edge
   const texts = (row: Element) => {

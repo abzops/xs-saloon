@@ -7,7 +7,9 @@ const pen = document.createElement('canvas').getContext('2d');
 function fit(e: HTMLInputElement) {
   e.style.fontSize = '';
   if (!e.value && e.placeholder && pen) {
-    const css = getComputedStyle(e), size = parseFloat(css.fontSize), room = e.offsetWidth - parseFloat(css.paddingLeft) - parseFloat(css.paddingRight);
+    const css = getComputedStyle(e), size = parseFloat(css.fontSize);
+    // a search box also keeps room for its own clear button
+    const room = e.offsetWidth - parseFloat(css.paddingLeft) - parseFloat(css.paddingRight) - (e.type === 'search' ? size * 1.2 : 0);
     pen.font = `${css.fontWeight} ${css.fontSize} ${css.fontFamily}`;
     const wide = pen.measureText(e.placeholder).width;
     if (room > 0) e.style.setProperty('--hint', wide > room ? `${Math.max(SMALLEST, Math.floor((size * room) / wide))}px` : '1em');
