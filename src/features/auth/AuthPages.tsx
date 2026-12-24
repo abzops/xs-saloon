@@ -198,14 +198,12 @@ export function SetupSalon() {
   return <LoginOff />;
 }
 
-/** Both languages at once: this person cannot reach the language choice. */
 export function LoginOff() {
   useLang();
   return (
     <AuthLayout back={false}>
       <div className="ios-titles">
         <h1>{tr('Your login is turned off')}</h1><p className="muted">{tr('Ask the salon owner.')}</p>
-        <h2 lang="ml">നിങ്ങളുടെ ലോഗിൻ ഓഫ് ആണ്</h2><p className="muted" lang="ml">സലൂൺ ഉടമയോട് ചോദിക്കുക.</p>
       </div>
       <button type="button" className="btn block xl" onClick={() => supabase.auth.signOut()}>{tr('Sign out')}</button>
     </AuthLayout>

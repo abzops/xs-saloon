@@ -9,6 +9,7 @@ import { formatDay, formatTime } from '../lib/dates';
 import { errorMessage } from '../lib/errors';
 import { formatINR } from '../lib/money';
 import { rpc, supabase } from '../lib/supabase';
+import { tr } from '../lib/tr';
 import type { Client } from '../lib/types';
 import { Field, Notice, Segmented, Sheet, initials } from './ui';
 
@@ -197,14 +198,14 @@ export function waText(kind: WaKind, lang: Lang, f: WaFacts, salon: string, time
 
 export const waLink = (phone: string, text: string) => `https://wa.me/${phone.replace(/\D/g, '')}?text=${encodeURIComponent(text)}`;
 
-export function WhatsAppButton({ phone, kind, facts, label = 'WhatsApp', small = true }: {
+export function WhatsAppButton({ phone, kind, facts, label = tr('WhatsApp'), small = true }: {
   phone: string; kind: WaKind; facts: WaFacts; label?: string; small?: boolean;
 }) {
   const [open, setOpen] = useState(false);
   return (
     <>
       <button type="button" className={`btn${small ? ' small' : ''} wa`} onClick={(e) => { e.preventDefault(); e.stopPropagation(); setOpen(true); }}
-        aria-label={`${label}: message ${facts.name}`}>
+        aria-label={`${label}: ${tr('Message to {0}', facts.name)}`}>
         <MessageCircle size={16} aria-hidden /> <span className="btn-text">{label}</span>
       </button>
       {open && <WhatsAppSheet phone={phone} kind={kind} facts={facts} onClose={() => setOpen(false)} />}

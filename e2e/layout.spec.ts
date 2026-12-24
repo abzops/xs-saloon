@@ -1,12 +1,36 @@
 // Nothing may be cut off, wider than the screen, overlapping, or hidden behind the bottom menu, with long names too:
 // phone, tablet and laptop, English and Malayalam, normal and large text.
 import { expect, test, type Page } from '@playwright/test';
+import { ML } from '../src/lib/ml';
 import { id, person, stub } from './api';
 
 const SIZES = [{ name: 'phone', width: 360, height: 740 }, { name: 'tablet', width: 820, height: 1180 }, { name: 'laptop', width: 1366, height: 800 }];
 const SHOTS = process.env.SHOTS; // folder for screenshots
 const meera = { ...person(5, 'Meera Das', '#9B5DE5'), user_id: id(95), username: 'meera.glow', phone: '+910000000002' };
 const byEmail = { ...person(6, 'Old Email', '#9B5DE5'), user_id: id(96), email: 'old@example.com' };
+
+/** Every string in the sample data: names and notes that somebody typed stay as they were typed. */
+const typed = (x: unknown): string[] => (typeof x === 'string' ? [x] : x && typeof x === 'object' ? Object.values(x).flatMap(typed) : []);
+// Names of products, brands and taxes, and the words of a login, are the same in both languages.
+const SAME = /XS Salon by Xelorsoft|XS Salon|Xelorsoft|Razorpay|Starter|Growth|\bPro\b|UPI ID|UPI|GPay|PhonePe|[CS]?GST(IN)?|CSV|\bVIP\b|Username|Password|English|name@bank|\b[ap]m\b|https?:\/\/\S+|\S+@\S+|\+91|32ABCDE1234F1Z5|GS-YYMM-0042|98xxxxxxxx|pay_\w+|GS-[\d-]+/gi;
+const DATA = ['Glow Studio', 'Main Street', 'Lakshmi Nair', 'Lakshmi', 'Anu', 'Rinu', 'Sajith', 'Meera Das', 'Old Email', 'Bindu Raj', 'Suresh Kumar', 'meera.glow', 'Haircut', 'Hair spa', 'Global colour', 'Hair', 'Argan oil shampoo', 'k7Qm-x3Fp', 'ABC123', 'Nair, Anu', '98xxxxxxxx'];
+
+/** Words in the other language: everything a person sees or a screen reader says, but not what is typed in a box. */
+const otherLanguage = async (page: Page, lang: 'en' | 'ml', data: string[]) => {
+  const said = await page.evaluate(() => {
+    const top = [...document.querySelectorAll('.sheet')].at(-1) ?? document.body, out: string[] = [];
+    const walk = document.createTreeWalker(top, NodeFilter.SHOW_TEXT);
+    for (let n = walk.nextNode(); n; n = walk.nextNode()) {
+      const e = n.parentElement!;
+      if (n.textContent?.trim() && !e.closest('script, style, textarea, .ez-lang, .lp, .avatar, .mark, [data-other-language]') && (e.closest('select')?.checkVisibility() || e.checkVisibility())) out.push(n.textContent.trim());
+    }
+    for (const e of top.querySelectorAll('[aria-label], [placeholder], [title]')) if (e.checkVisibility() && !e.closest('.ez-lang, .lp')) for (const a of ['aria-label', 'placeholder', 'title']) if (e.getAttribute(a)) out.push(e.getAttribute(a)!);
+    return out;
+  });
+  if (lang === 'en') { const mine = data.filter((d) => /[ഀ-ൿ]/.test(d)).flatMap((d) => [d, ...d.split(' ')]).sort((a, b) => b.length - a.length); return [...new Set(said.map((t) => mine.reduce((x, d) => x.replaceAll(d, ''), t)).filter((t) => /[ഀ-ൿ]/.test(t) && t !== 'മലയാളം'))]; }
+  const mine = [...data, ...DATA].filter((d) => /[A-Z@.]/.test(d) && !(d in ML)).flatMap((d) => [d, d.split(' ')[0], ...(/^[a-z]+\.[a-z0-9]+$/.test(d) ? d.split('.') : [])]).filter((d) => d.length > 2).sort((a, b) => b.length - a.length);
+  return [...new Set(said.filter((t) => /[A-Za-z]{2}/.test(mine.reduce((x, d) => x.replaceAll(d, ''), t).replace(SAME, ''))))];
+};
 
 /** Problems on the current screen. `width` is the real screen: a phone browser widens its own measure when a page is too wide. */
 const problems = (page: Page, width: number) => page.evaluate((width) => {
@@ -127,7 +151,9 @@ test.describe('layout', () => {
   test.beforeEach(({ page: _ }, info) => { test.skip(info.project.name !== 'laptop', 'sets its own screen sizes'); });
   for (const size of SIZES) for (const lang of ['en', 'ml'] as const) for (const text of ['normal', 'large'] as const) test.describe(`${size.name} ${lang} ${text} text`, () => {
     test.use({ viewport: { width: size.width, height: size.height }, isMobile: size.name === 'phone', hasTouch: size.name !== 'laptop' });
+    let data: string[] = [];
     const open = async (page: Page, over: Record<string, unknown> = {}, path = '/s/glow/team') => {
+      data = typed(over);
       await page.addInitScript((l) => localStorage.setItem('xs-lang', l), lang);
       // what the phone's own "larger text" setting does: 16 → 21 px
       if (text === 'large') await (await page.context().newCDPSession(page)).send('Page.setFontSizes', { fontSizes: { standard: 21, fixed: 17 } });
@@ -152,8 +178,10 @@ test.describe('layout', () => {
         const more = await page.evaluate(() => { const s = [...document.querySelectorAll('.sheet')].at(-1), at = window.scrollY; if (s) { if (s.scrollHeight <= s.clientHeight + 40) return null; s.scrollTo(0, 99999); } else { if (document.documentElement.scrollHeight <= window.innerHeight + 60) return null; window.scrollTo(0, 99999); } return at; });
         if (more !== null) { await page.waitForTimeout(150); await page.screenshot({ path: `${SHOTS}/${size.name}-${lang}-${text}-${screen}-end.png` }); await page.evaluate((y) => { window.scrollTo(0, y); [...document.querySelectorAll('.sheet')].at(-1)?.scrollTo(0, 0); }, more); }
       }
+      if (!screen.includes('landing')) expect.soft(await otherLanguage(page, lang, data), `${screen}: words left in the other language`).toEqual([]);
       expect.soft(await problems(page, size.width), screen).toEqual([]);
     };
+    const say = (words: keyof typeof ML) => (lang === 'ml' ? ML[words] : words);
     const go = (page: Page) => page.locator('.ez .btn.primary');
 
     test('menu', async ({ page }) => {
@@ -206,9 +234,9 @@ test.describe('layout', () => {
     test('Full view', async ({ page }) => {
       await open(page, { easy: false });
       await page.getByText('Meera Das').waitFor(); await check(page, '12-full-team');
-      await page.getByRole('button', { name: 'Add team member' }).click();
-      await page.getByRole('dialog').getByLabel('Name', { exact: true }).fill('Meera Das'); await page.waitForTimeout(400); await check(page, '13-full-add');
-      await page.getByRole('button', { name: 'Save and make login' }).click(); await page.getByTestId('staff-password').waitFor(); await page.waitForTimeout(400); await check(page, '14-full-login-ready');
+      await page.getByRole('button', { name: say('Add team member') }).click();
+      await page.getByRole('dialog').getByLabel(say('Name'), { exact: true }).fill('Meera Das'); await page.waitForTimeout(400); await check(page, '13-full-add');
+      await page.getByRole('button', { name: say('Save and make login') }).click(); await page.getByTestId('staff-password').waitFor(); await page.waitForTimeout(400); await check(page, '14-full-login-ready');
       await page.goto('/s/glow/team?p=' + id(5)); await page.getByRole('dialog').waitFor(); await page.waitForTimeout(400); await check(page, '15-full-person');
     });
     test('sign-in page', async ({ page }) => {
@@ -220,7 +248,7 @@ test.describe('layout', () => {
       await page.addInitScript((l) => localStorage.setItem('xs-lang', l), lang);
       if (text === 'large') await (await page.context().newCDPSession(page)).send('Page.setFontSizes', { fontSizes: { standard: 21, fixed: 17 } });
       await stub(page, 'stylist', { easy: true, my_salons: [], salons: [] }, {}, { xs_staff_login: true });
-      await page.goto('/s/glow/team'); await page.locator('.ios-titles h1').waitFor(); await expect.soft(page.getByText('നിങ്ങളുടെ ലോഗിൻ ഓഫ് ആണ്')).toBeVisible(); await check(page, '17-turned-off');
+      await page.goto('/s/glow/team'); await page.locator('.ios-titles h1').waitFor(); await expect.soft(page.getByText(say('Your login is turned off'))).toBeVisible(); await check(page, '17-turned-off');
       const mid = await page.locator('.ios-auth-col').evaluate((e) => { const r = e.getBoundingClientRect(); return (r.top + r.bottom) / 2 / window.innerHeight; });
       if (size.name !== 'phone' || text === 'normal') { expect.soft(mid, 'in the middle of the page').toBeGreaterThan(0.4); expect.soft(mid).toBeLessThan(0.6); }
     });
@@ -342,15 +370,15 @@ test.describe('layout', () => {
     test('Full view: New bill with long names (retest 3, small 3)', async ({ page }) => {
       await open(page, { ...RETEST, easy: false }, '/s/glow/sales/new');
       await page.locator('.menu-tile').nth(1).click(); await page.locator('.menu-tile').first().click();
-      for (const s of await page.getByLabel('Done by').all()) await s.selectOption(id(5));
-      await page.locator('.segmented button').nth(1).click(); await page.locator('.menu-tile').first().click(); await page.getByLabel('Search clients').fill('Al'); await page.locator('.dropdown .item').first().click();
+      for (const s of await page.getByLabel(say('Done by')).all()) await s.selectOption(id(5));
+      await page.locator('.segmented button').nth(1).click(); await page.locator('.menu-tile').first().click(); await page.getByLabel(say('Search clients')).fill('Al'); await page.locator('.dropdown .item').first().click();
       await check(page, '52-full-new-bill', true);
     });
     test('Full view: calendar and Home with long names (retest 4, small 4)', async ({ page }) => {
       await open(page, { ...RETEST, easy: false }, '/s/glow/calendar');
       await page.locator('.appt').first().waitFor(); await page.waitForTimeout(300); await page.locator('.cal').evaluate((e) => { e.scrollTop = 40; }); await check(page, '53-full-calendar');
       expect.soft(await page.evaluate(() => document.documentElement.scrollWidth), 'the page is not wider than the screen').toBeLessThanOrEqual(size.width);
-      await page.getByLabel('Team member').selectOption(id(5)); await check(page, '54-full-calendar-one');
+      await page.getByLabel(say('Team member')).selectOption(id(5)); await check(page, '54-full-calendar-one');
       await page.goto('/s/glow'); await page.locator('.dash').waitFor(); await check(page, '55-full-home');
     });
     test('a message never covers the popup title (small 2)', async ({ page }) => {
@@ -417,11 +445,11 @@ test.describe('layout', () => {
       test('every page: Clients and Sales', async ({ page }) => {
         await open(page, { ...PAGES, easy }, '/s/glow/clients');
         await page.locator('.list .item').first().waitFor(); await check(page, n('60-clients'));
-        await page.getByRole('button', { name: 'Add client' }).click(); await page.locator('.sheet').waitFor(); await page.getByText('More details').click(); await popup(page, 'new client', '61-client-new');
+        await page.getByRole('button', { name: say('Add client') }).click(); await page.locator('.sheet').waitFor(); await page.getByText(say('More details')).click(); await popup(page, 'new client', '61-client-new');
         await go(page, `clients/${id(30)}`); await page.locator('.detail-head').waitFor(); await page.locator('.list .item').first().waitFor(); await check(page, n('62-client'));
         await page.locator('.segmented button').nth(1).click(); await page.waitForTimeout(400); await check(page, n('63-client-bills'));
-        await page.getByRole('button', { name: 'Edit' }).click(); await popup(page, 'edit client', '64-client-edit');
-        await page.getByRole('button', { name: /^WhatsApp/ }).click(); await popup(page, 'message', '65-whatsapp');
+        await page.getByRole('button', { name: say('Edit') }).click(); await popup(page, 'edit client', '64-client-edit');
+        await page.getByRole('button', { name: /^(WhatsApp|വാട്സ്ആപ്പ്)/ }).click(); await popup(page, 'message', '65-whatsapp');
         await go(page, 'sales'); await page.locator('.list .item').first().waitFor(); await check(page, n('66-sales'));
         await page.locator('.segmented button').nth(1).click(); await page.waitForTimeout(500); await check(page, n('67-sales-dues'));
       });
@@ -429,25 +457,25 @@ test.describe('layout', () => {
         await open(page, { ...PAGES, easy }, '/s/glow/services');
         await page.locator('.list .item').first().waitFor(); await check(page, n('68-services'));
         await page.locator('.list .item').first().click(); await popup(page, 'service', '69-service');
-        await page.getByRole('button', { name: 'Rename' }).first().click(); await popup(page, 'category', '70-category');
+        await page.getByRole('button', { name: say('Rename') }).first().click(); await popup(page, 'category', '70-category');
         await go(page, 'inventory'); await page.locator('.list .item').first().waitFor(); await check(page, n('71-inventory'));
-        await page.getByRole('button', { name: 'Add product' }).click(); await popup(page, 'product', '72-product');
+        await page.getByRole('button', { name: say('Add product') }).click(); await popup(page, 'product', '72-product');
         await page.locator('.list .item').first().click(); await page.locator('.sheet .list').waitFor(); await popup(page, 'stock', '73-stock');
       });
       test('every page: Reports', async ({ page }) => {
         await open(page, { ...PAGES, easy }, '/s/glow/reports');
         await page.locator('.viz svg').first().waitFor(); await check(page, n('74-reports'));
-        const table = page.getByRole('button', { name: 'Table', exact: true }); while (await table.count()) await table.first().click();
+        const table = page.getByRole('button', { name: say('Table'), exact: true }); while (await table.count()) await table.first().click();
         await check(page, n('75-reports-tables'));
-        await page.getByRole('button', { name: 'Add expense' }).click(); await popup(page, 'expense', '76-expense');
-        await page.getByRole('button', { name: 'Remove expense' }).click(); await popup(page, 'remove', '77-expense-remove');
+        await page.getByRole('button', { name: say('Add expense') }).click(); await popup(page, 'expense', '76-expense');
+        await page.getByRole('button', { name: say('Remove expense') }).click(); await popup(page, 'remove', '77-expense-remove');
       });
       test('every page: Settings, Plan and Home', async ({ page }) => {
         await open(page, { ...PAGES, easy }, '/s/glow/settings');
-        await page.getByText('Your salons').waitFor(); await check(page, n('78-settings'));
-        await page.getByRole('button', { name: 'Load sample data' }).click(); await popup(page, 'sample', '79-sample-data');
+        await page.getByText(say('Your salons')).waitFor(); await check(page, n('78-settings'));
+        await page.getByRole('button', { name: say('Load sample data') }).click(); await popup(page, 'sample', '79-sample-data');
         await go(page, 'plan'); await page.locator('.plan-card').first().waitFor(); await check(page, n('80-plan'));
-        await page.getByRole('button', { name: 'Yearly' }).click(); await page.waitForTimeout(400); await check(page, n('81-plan-year'));
+        await page.getByRole('button', { name: say('Yearly') }).click(); await page.waitForTimeout(400); await check(page, n('81-plan-year'));
         await page.goto('/s/glow'); await page.locator(easy ? '.ez-tiles' : '.dash').waitFor(); await check(page, n('82-home'));
       });
       test('every page: bill, bookings and the full New bill', async ({ page }) => {
@@ -457,9 +485,9 @@ test.describe('layout', () => {
         await go(page, 'calendar'); await page.locator(easy ? '.ez-appt' : '.appt').first().waitFor(); await page.waitForTimeout(300); if (!easy) await page.locator('.cal').evaluate((e) => { e.scrollTop = 40; }); await check(page, n('84-calendar'));
         if (!easy) expect.soft(await page.locator('.appt').evaluateAll((all) => { const r = all.map((e) => e.getBoundingClientRect()); return r.some((a, i) => r.some((b, j) => j > i && Math.min(a.right, b.right) - Math.max(a.left, b.left) > 1 && Math.min(a.bottom, b.bottom) - Math.max(a.top, b.top) > 1)); }), 'bookings at the same time stand side by side').toBe(false);
         await page.locator(easy ? '.ez-appt > .ez-row' : '.appt').first().click(); await popup(page, 'booking', '85-booking');
-        if (!easy) { await page.getByRole('button', { name: 'New appointment' }).click(); await popup(page, 'new booking', '86-new-booking'); }
+        if (!easy) { await page.getByRole('button', { name: say('New appointment') }).click(); await popup(page, 'new booking', '86-new-booking'); }
         await go(page, 'sales/new?full=1'); await page.locator('.menu-tile').first().click(); await page.locator('.segmented button').nth(2).click(); await page.waitForTimeout(400); await check(page, n('87-new-bill'), true);
-        await page.getByRole('button', { name: 'Split payment' }).click(); await page.getByRole('button', { name: /Show UPI/ }).click(); await check(page, n('88-new-bill-split'), true);
+        await page.getByRole('button', { name: say('Split payment') }).click(); await page.getByRole('button', { name: /Show UPI|UPI കോഡ്/ }).click(); await check(page, n('88-new-bill-split'), true);
         await go(page, 'team?full=1'); await page.locator('.item').first().waitFor(); await check(page, n('89-team'));
       });
     });
@@ -468,17 +496,18 @@ test.describe('layout', () => {
       await page.evaluate(() => localStorage.clear());
       const out = await page.context().newPage(); await out.setViewportSize({ width: size.width, height: size.height });
       if (text === 'large') await (await page.context().newCDPSession(out)).send('Page.setFontSizes', { fontSizes: { standard: 21, fixed: 17 } });
+      await out.addInitScript((l) => localStorage.setItem('xs-lang', l), lang);
       await stub(out); await out.goto('/login'); await out.locator('form').waitFor(); await check(out, '91-sign-in');
-      await out.getByRole('button', { name: 'Create account' }).first().click(); await out.waitForTimeout(500); await check(out, '92-sign-up');
-      await out.getByRole('button', { name: 'Sign in' }).first().click(); await out.getByText('Forgot password?').click(); await out.waitForTimeout(500); await check(out, '93-reset');
+      await out.getByRole('button', { name: say('Create account') }).first().click(); await out.waitForTimeout(500); await check(out, '92-sign-up');
+      await out.getByRole('button', { name: say('Sign in') }).first().click(); await out.getByText(say('Forgot password?')).click(); await out.waitForTimeout(500); await check(out, '93-reset');
       await out.goto('/'); await out.locator('h1').waitFor(); await check(out, '94-landing');
     });
     test('every page: online booking', async ({ page }) => {
       await open(page, PAGES, '/book/glow');
       await page.locator('.svc-card').first().waitFor(); await check(page, '95-book');
-      await page.locator('.svc-card').first().click(); await page.locator('.svc-card').nth(1).click(); await page.locator('.slot').first().click(); await page.getByLabel('Name').fill(NAMES_LONG.client); await page.getByLabel('Mobile number').fill('9847000001'); await check(page, '96-book-details', true);
-      await page.getByRole('button', { name: 'Confirm booking' }).click(); await page.getByText("You're booked").waitFor(); await check(page, '97-booked');
-      await page.goto(`/booking/${id(77)}`); await page.locator('.bk-facts').waitFor(); await page.getByRole('button', { name: 'Cancel booking' }).click(); await check(page, '98-my-booking');
+      await page.locator('.svc-card').first().click(); await page.locator('.svc-card').nth(1).click(); await page.locator('.slot').first().click(); await page.getByLabel(say('Name')).fill(NAMES_LONG.client); await page.getByLabel(say('Mobile number')).fill('9847000001'); await check(page, '96-book-details', true);
+      await page.getByRole('button', { name: say('Confirm booking') }).click(); await page.getByText(say('You\'re booked')).waitFor(); await check(page, '97-booked');
+      await page.goto(`/booking/${id(77)}`); await page.locator('.bk-facts').waitFor(); await page.getByRole('button', { name: say('Cancel booking') }).click(); await check(page, '98-my-booking');
     });
     test('Full view: team, calendar popup and bill with long names', async ({ page }) => {
       await open(page, { ...LONG, easy: false });

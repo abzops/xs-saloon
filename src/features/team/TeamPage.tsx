@@ -139,8 +139,8 @@ function StaffSheet({ s, onClose, onMade }: { s: Partial<Staff>; onClose: () => 
           </>
         )}
         <div className="field"><span>{tr('Calendar colour')}</span>
-          <div className="chips">{COLORS.map((c) => (
-            <button key={c} type="button" aria-label={c} aria-pressed={f.color === c} onClick={() => setF({ ...f, color: c })}
+          <div className="chips">{COLORS.map((c, i) => (
+            <button key={c} type="button" aria-label={tr('Colour {0}', i + 1)} aria-pressed={f.color === c} onClick={() => setF({ ...f, color: c })}
               style={{ width: 34, height: 34, borderRadius: '50%', border: 0, cursor: 'pointer', background: c, boxShadow: f.color === c ? '0 0 0 3px var(--paper), 0 0 0 5px var(--ink)' : 'none' }} />
           ))}</div></div>
         {save.error && <Notice tone="bad">{sayError(save.error)}</Notice>}

@@ -250,7 +250,11 @@ test('Easy view in Malayalam, and the way back to Full view', async ({ page }) =
   await expect(page.locator('.ez-appt')).toHaveCount(3);
   await clean(page);
   await page.goto('/s/glow/settings');
-  await page.getByRole('group', { name: 'Screen style' }).or(page.getByRole('radiogroup', { name: 'Screen style' })).or(page.getByRole('tablist', { name: 'Screen style' })).first().getByText('Full', { exact: true }).click();
+  await page.getByText('ഫുൾ', { exact: true }).click();
+  await page.goto('/s/glow');
+  await expect(page.getByText('ഇന്നത്തെ വിൽപ്പന')).toBeVisible(); // Full view keeps the language
+  await page.goto('/s/glow/settings');
+  await page.getByRole('button', { name: 'English' }).click();
   await page.goto('/s/glow');
   await expect(page.getByText('Sales today')).toBeVisible();
   await expect(page.getByRole('heading', { level: 1 })).toHaveText(/Good/);
@@ -387,7 +391,9 @@ test('a login the owner turned off cannot start a new salon', async ({ page }) =
   for (const at of ['/', '/s/glow/team']) {
     await page.goto(at);
     await expect(page.getByRole('heading', { name: 'Your login is turned off' })).toBeVisible();
-    await expect(page.getByRole('heading', { name: 'നിങ്ങളുടെ ലോഗിൻ ഓഫ് ആണ്' })).toBeVisible();
   }
+  await page.getByRole('button', { name: 'മലയാളം' }).click();
+  await expect(page.getByRole('heading', { name: 'നിങ്ങളുടെ ലോഗിൻ ഓഫ് ആണ്' })).toBeVisible();
+  await page.getByRole('button', { name: 'English' }).click();
   await expect(page.getByText('Set up your salon')).toHaveCount(0);
 });

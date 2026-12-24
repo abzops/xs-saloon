@@ -13,8 +13,13 @@ function pref<T extends string>(key: string, values: readonly T[]) {
     try { localStorage.setItem(key, v); } catch { /* applies for this visit */ }
     listeners.forEach((l) => l());
   };
-  return Object.assign(() => [useSyncExternalStore((cb) => { listeners.add(cb); return () => listeners.delete(cb); }, () => value), set] as const, { now: () => value });
+  return Object.assign(() => [useSyncExternalStore((cb) => { listeners.add(cb); return () => listeners.delete(cb); }, () => value), set] as const, { now: () => value, on: (l: () => void) => { listeners.add(l); } });
 }
 
 export const useView = pref<View>('xs-view', ['easy', 'full']);
 export const useLang = pref<AppLang>('xs-lang', ['en', 'ml']);
+
+// The page says which language it is in: a screen reader reads it right, and Malayalam letters get their room.
+const pageLang = () => { if (typeof document !== 'undefined') document.documentElement.lang = useLang.now(); };
+useLang.on(pageLang);
+pageLang();

@@ -9,7 +9,7 @@ test.afterEach(() => expect(errors).toEqual([]));
 const last = (page: Page) => page.locator('.sheet').last();
 
 for (const view of ['easy', 'full'] as const) for (const lang of ['en', 'ml'] as const) test.describe(`${view} ${lang}`, () => {
-  const ml = view === 'easy' && lang === 'ml';
+  const ml = lang === 'ml';
   const start = async (page: Page, path: string, over: Record<string, unknown> = {}) => {
     await page.addInitScript((l) => localStorage.setItem('xs-lang', l), lang);
     const calls = await stub(page, 'owner', { ...(view === 'easy' ? { easy: true } : {}), ...over });
@@ -30,10 +30,10 @@ for (const view of ['easy', 'full'] as const) for (const lang of ['en', 'ml'] as
       await expect(page.locator('.ez-done')).toBeVisible();
     } else {
       const sheet = last(page);
-      await sheet.getByPlaceholder('Search name or phone').fill('Laks'); await sheet.getByRole('button', { name: /Lakshmi Nair/ }).click();
-      await sheet.locator('.check-row').first().click(); await sheet.getByLabel('Stylist').selectOption(id(3));
-      await sheet.getByRole('button', { name: 'Book appointment' }).click();
-      await expect(page.getByText('Appointment booked')).toBeVisible();
+      await sheet.getByPlaceholder(ml ? /പേര്/ : 'Search name or phone').fill('Laks'); await sheet.getByRole('button', { name: /Lakshmi Nair/ }).click();
+      await sheet.locator('.check-row').first().click(); await sheet.getByLabel(ml ? 'സ്റ്റൈലിസ്റ്റ്' : 'Stylist').selectOption(id(3));
+      await sheet.getByRole('button', { name: ml ? 'ബുക്ക് ചെയ്യുക' : 'Book appointment', exact: true }).click();
+      await expect(page.getByText(ml ? 'ബുക്ക് ആയി' : 'Appointment booked')).toBeVisible();
     }
     const sent = calls.filter((c) => c.fn === 'book_appointment');
     expect(sent).toHaveLength(1);
@@ -82,7 +82,7 @@ for (const view of ['easy', 'full'] as const) for (const lang of ['en', 'ml'] as
       await expect(page.locator('.ez-done')).toBeVisible();
     } else {
       await expect(page.getByText('Lakshmi Nair').first()).toBeVisible();
-      await page.getByRole('button', { name: /^(Save|Take|Collect|Charge|Complete|Pay)/ }).last().click();
+      await page.getByRole('button', { name: ml ? 'ബിൽ സേവ് ചെയ്യുക' : /^(Save|Take|Collect|Charge|Complete|Pay)/ }).last().click();
       await expect(page).toHaveURL(new RegExp(`/sales/${id(70)}`));
     }
     const sent = calls.filter((c) => c.fn === 'checkout');

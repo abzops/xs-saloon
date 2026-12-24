@@ -118,7 +118,7 @@ function ProductSheet({ p, onClose }: { p: Partial<Product>; onClose: () => void
         <div className="grid-2">
           <Field label={tr('Alert when stock is at or below')}><input className="input num" inputMode="decimal" value={f.reorder} onChange={(e) => setF({ ...f, reorder: e.target.value })} /></Field>
           <Field label={tr('Unit')}><Select value={f.unit} onChange={(e) => setF({ ...f, unit: e.target.value })}>
-            {['pc', 'bottle', 'tube', 'box', 'ml', 'g', 'kg', 'l'].map((u) => <option key={u}>{u}</option>)}</Select></Field>
+            {['pc', 'bottle', 'tube', 'box', 'ml', 'g', 'kg', 'l'].map((u) => <option key={u} value={u}>{trx(u)}</option>)}</Select></Field>
         </div>
         {f.kind === 'retail' && salon.gst_enabled && <Field label={tr('GST rate')} hint={tr('Check the rate on the supplier\'s bill')}>
           <Select value={f.gst} onChange={(e) => setF({ ...f, gst: e.target.value })}>
