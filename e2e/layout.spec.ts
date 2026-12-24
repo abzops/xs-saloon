@@ -55,7 +55,7 @@ const problems = (page: Page, width: number) => page.evaluate((width) => {
     const css = getComputedStyle(e), text = e instanceof HTMLSelectElement ? e.selectedOptions[0]?.textContent ?? '' : e.value;
     if (!e.checkVisibility({ opacityProperty: true })) continue;
     ruler.font = `${css.fontWeight} ${css.fontSize} ${css.fontFamily}`;
-    if (ruler.measureText(text).width > e.clientWidth - parseFloat(css.paddingLeft) - parseFloat(css.paddingRight) + 1) out.push(`value cut: "${text}"`);
+    if (ruler.measureText(text).width > e.offsetWidth - parseFloat(css.paddingLeft) - parseFloat(css.paddingRight) + 1) out.push(`value cut: "${text}" ${Math.round(ruler.measureText(text).width)} in ${e.offsetWidth} px, ${e.className}`);
   }
   // a word is never split over two lines (a username may turn after its dot)
   const words = document.createTreeWalker(top, NodeFilter.SHOW_TEXT);
@@ -73,7 +73,7 @@ const problems = (page: Page, width: number) => page.evaluate((width) => {
   for (const e of top.querySelectorAll<HTMLInputElement>('input[placeholder]')) {
     if (e.value || !e.checkVisibility()) continue;
     const css = getComputedStyle(e); pen.font = `${css.fontWeight} ${getComputedStyle(e, '::placeholder').fontSize} ${css.fontFamily}`;
-    if (pen.measureText(e.placeholder).width > e.clientWidth - parseFloat(css.paddingLeft) - parseFloat(css.paddingRight) + 1) out.push(`hint cut: "${e.placeholder}"`);
+    if (pen.measureText(e.placeholder).width > e.offsetWidth - parseFloat(css.paddingLeft) - parseFloat(css.paddingRight) + 1) out.push(`hint cut: "${e.placeholder}"`);
   }
   // icons keep their size, and text keeps off icons, other text and the button's edge
   const texts = (row: Element) => {
