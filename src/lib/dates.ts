@@ -80,3 +80,6 @@ export function formatDay(date: string, opts: Intl.DateTimeFormatOptions = { wee
 export function dayOfWeek(date: string): number {
   return new Date(`${date}T12:00:00Z`).getUTCDay();
 }
+
+/** "24 Dec 2026, 12:00 pm" with am/pm kept beside the time. */
+export const whenLine = (iso: string, timeZone: string) => formatDateTime(iso, timeZone).replace(/\s(?=[ap]m$)/i, '\u00a0');

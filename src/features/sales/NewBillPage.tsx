@@ -5,7 +5,7 @@ import { useNavigate, useSearchParams } from 'react-router';
 import { useCatalog, useRefresh, useSalon } from '../../app/salon';
 import { ClientPicker, type ClientLite } from '../../components/salon';
 import { UpiQr } from '../../components/UpiQr';
-import { BackLink, Empty, Field, Loading, Notice, Segmented, useToast } from '../../components/ui';
+import { BackLink, Empty, Field, Loading, Notice, Segmented, useToast, Select } from '../../components/ui';
 import { billTotals } from '../../lib/bill';
 import { formatDateTime } from '../../lib/dates';
 import { errorMessage } from '../../lib/errors';
@@ -144,9 +144,9 @@ export function NewBillPage() {
             <Segmented label="Add" value={tab} onChange={(v) => { setTab(v); setTerm(''); }}
               options={[{ value: 'services', label: 'Services' }, { value: 'products', label: 'Products' }, { value: 'custom', label: 'Custom' }]} />
             <label className="row" style={{ gap: 8 }}><span className="label">Stylist</span>
-              <select className="input sm" style={{ width: 'auto' }} value={defStaff} onChange={(e) => setDefStaff(e.target.value)}>
+              <Select className="sm" style={{ width: 'auto', flex: '0 1 auto' }} value={defStaff} onChange={(e) => setDefStaff(e.target.value)}>
                 {activeTeam.map((s) => <option key={s.id} value={s.id}>{s.display_name}</option>)}
-              </select></label>
+              </Select></label>
           </div>
           {tab !== 'custom' && <div className="search"><Search size={18} /><input className="input" placeholder={`Search ${tab}`} value={term} onChange={(e) => setTerm(e.target.value)} /></div>}
           {tab === 'services' && (
@@ -189,20 +189,18 @@ export function NewBillPage() {
             {!lines.length && <p className="muted" style={{ padding: '18px 0', textAlign: 'center' }}>Tap a service or product to add it.</p>}
             {lines.map((l) => (
               <div key={l.k} className="cart-line">
-                <div className="grow">
-                  <b>{l.name}</b>
-                  <div className="row" style={{ gap: 6 }}>
-                    <select className="input sm" style={{ width: 'auto' }} value={l.staff_id ?? ''} onChange={(e) => upd(l.k, { staff_id: e.target.value || null })} aria-label="Done by">
-                      <option value="">No staff</option>
-                      {activeTeam.map((s) => <option key={s.id} value={s.id}>{s.display_name}</option>)}
-                    </select>
-                    {l.kind === 'product' && <input className="input sm qty num" type="number" min={1} value={l.qty} aria-label="Quantity"
-                      onChange={(e) => upd(l.k, { qty: Math.max(1, parseInt(e.target.value) || 1) })} />}
-                  </div>
+                <div className="cart-name"><b>{l.name}</b>
+                  <button type="button" className="btn ghost icon-btn" onClick={() => setLines((ls) => ls.filter((x) => x.k !== l.k))} aria-label={`Remove ${l.name}`}><X size={18} /></button></div>
+                <div className="cart-boxes">
+                  <Select className="sm" value={l.staff_id ?? ''} onChange={(e) => upd(l.k, { staff_id: e.target.value || null })} aria-label="Done by">
+                    <option value="">No staff</option>
+                    {activeTeam.map((s) => <option key={s.id} value={s.id}>{s.display_name}</option>)}
+                  </Select>
+                  {l.kind === 'product' && <input className="input sm qty num" type="number" min={1} value={l.qty} aria-label="Quantity"
+                    onChange={(e) => upd(l.k, { qty: Math.max(1, parseInt(e.target.value) || 1) })} />}
+                  <input className="input sm price num" inputMode="decimal" defaultValue={paiseToInput(l.unit_price_paise)} aria-label="Price"
+                    onBlur={(e) => upd(l.k, { unit_price_paise: toPaise(e.target.value) })} />
                 </div>
-                <input className="input sm price num" inputMode="decimal" defaultValue={paiseToInput(l.unit_price_paise)} aria-label="Price"
-                  onBlur={(e) => upd(l.k, { unit_price_paise: toPaise(e.target.value) })} />
-                <button type="button" className="btn ghost icon-btn" onClick={() => setLines((ls) => ls.filter((x) => x.k !== l.k))} aria-label={`Remove ${l.name}`}><X size={18} /></button>
               </div>
             ))}
           </div>
@@ -211,7 +209,7 @@ export function NewBillPage() {
             <>
               <div className="grid-2">
                 <Field label="Discount">
-                  <div className="row" style={{ flexWrap: 'nowrap' }}>
+                  <div className="row discount">
                     <input className="input num" inputMode="decimal" placeholder="0" value={discVal} onChange={(e) => setDiscVal(e.target.value)} />
                     <Segmented label="Discount type" value={discMode} onChange={setDiscMode} options={[{ value: 'amt', label: '₹' }, { value: 'pct', label: '%' }]} />
                   </div>
@@ -227,11 +225,11 @@ export function NewBillPage() {
               </div>
               <div className="field"><span>Payment</span>
                 {pays.map((p, i) => (
-                  <div key={i} className="row" style={{ flexWrap: 'nowrap' }}>
-                    <select className="input" style={{ width: 120 }} value={p.method} onChange={(e) => setPays(pays.map((x, j) => (j === i ? { ...x, method: e.target.value as Method } : x)))}>
+                  <div key={i} className="row">
+                    <Select style={{ width: 'auto', flex: '1 1 6em' }} value={p.method} onChange={(e) => setPays(pays.map((x, j) => (j === i ? { ...x, method: e.target.value as Method } : x)))}>
                       {METHODS.map((m) => <option key={m} value={m}>{METHOD_LABEL[m]}</option>)}
-                    </select>
-                    <input className="input num" inputMode="decimal" value={p.amount} onChange={(e) => setPays(pays.map((x, j) => (j === i ? { ...x, amount: e.target.value } : x)))} aria-label="Amount" />
+                    </Select>
+                    <input className="input num" inputMode="decimal" value={p.amount} onChange={(e) => setPays(pays.map((x, j) => (j === i ? { ...x, amount: e.target.value } : x)))} aria-label="Amount" style={{ flex: '1 1 5.5em', width: 'auto', minWidth: '5.5em' }} />
                     {pays.length > 1 && <button type="button" className="btn ghost icon-btn" onClick={() => setPays(pays.filter((_, j) => j !== i))} aria-label="Remove payment"><X size={18} /></button>}
                   </div>
                 ))}

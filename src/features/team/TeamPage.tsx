@@ -2,7 +2,7 @@ import { KeyRound, Plus } from 'lucide-react';
 import { useState } from 'react';
 import { useSearchParams } from 'react-router';
 import { useCatalog, useSalon } from '../../app/salon';
-import { Empty, Field, Loading, Notice, Sheet, initials, useToast } from '../../components/ui';
+import { Empty, Field, Loading, Notice, Sheet, initials, useToast, Select } from '../../components/ui';
 import { time12 } from '../../lib/dates';
 import { errorMessage } from '../../lib/errors';
 import { ROLE_LABEL, type Role, type Staff } from '../../lib/types';
@@ -100,8 +100,8 @@ function StaffSheet({ s, onClose, onMade }: { s: Partial<Staff>; onClose: () => 
           <Field label="Title (optional)"><input className="input" value={f.title} onChange={(e) => setF({ ...f, title: e.target.value })} placeholder="Senior Stylist" /></Field>
         </div>
         <Field label="Access" hint={ROLE_HINT[f.role as Role]}>
-          <select className="input" value={f.role} onChange={(e) => setF({ ...f, role: e.target.value as Role })}>
-            {(Object.keys(ROLE_LABEL) as Role[]).filter((r) => r !== 'owner' || !s.username).map((r) => <option key={r} value={r}>{ROLE_LABEL[r]}</option>)}</select>
+          <Select value={f.role} onChange={(e) => setF({ ...f, role: e.target.value as Role })}>
+            {(Object.keys(ROLE_LABEL) as Role[]).filter((r) => r !== 'owner' || !s.username).map((r) => <option key={r} value={r}>{ROLE_LABEL[r]}</option>)}</Select>
         </Field>
         <div className="grid-2">
           <Field label="WhatsApp number" hint={newLogin ? 'You send the login here' : undefined}><input className="input" inputMode="tel" value={f.phone} onChange={(e) => setF({ ...f, phone: e.target.value })} /></Field>

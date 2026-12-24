@@ -2,7 +2,7 @@ import { useMutation } from '@tanstack/react-query';
 import { Pencil, Plus, Search } from 'lucide-react';
 import { useState } from 'react';
 import { useCatalog, useRefresh, useSalon } from '../../app/salon';
-import { Empty, Field, Loading, Notice, Sheet, useToast } from '../../components/ui';
+import { Empty, Field, Loading, Notice, Sheet, useToast, Select } from '../../components/ui';
 import { errorMessage } from '../../lib/errors';
 import { formatINR, paiseToInput, parseINR } from '../../lib/money';
 import { supabase } from '../../lib/supabase';
@@ -91,14 +91,14 @@ function ServiceSheet({ s, onClose }: { s: Partial<Service>; onClose: () => void
         <Field label="Name"><input className="input" value={f.name} onChange={(e) => setF({ ...f, name: e.target.value })} placeholder="e.g. Keratin Treatment" /></Field>
         <div className="grid-2">
           <Field label="Price (₹)" error={price === null ? 'Enter a valid price' : null}><input className="input num" inputMode="decimal" value={f.price} onChange={(e) => setF({ ...f, price: e.target.value })} /></Field>
-          <Field label="Duration"><select className="input" value={f.duration_min} onChange={(e) => setF({ ...f, duration_min: Number(e.target.value) })}>
-            {[...new Set([...DURATIONS, f.duration_min])].sort((a, b) => a - b).map((d) => <option key={d} value={d}>{fmtDur(d)}</option>)}</select></Field>
+          <Field label="Duration"><Select value={f.duration_min} onChange={(e) => setF({ ...f, duration_min: Number(e.target.value) })}>
+            {[...new Set([...DURATIONS, f.duration_min])].sort((a, b) => a - b).map((d) => <option key={d} value={d}>{fmtDur(d)}</option>)}</Select></Field>
         </div>
         <div className="grid-2">
-          <Field label="Category"><select className="input" value={f.category_id} onChange={(e) => setF({ ...f, category_id: e.target.value })}>
-            <option value="">Uncategorised</option>{categories.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}</select></Field>
-          <Field label="For"><select className="input" value={f.gender} onChange={(e) => setF({ ...f, gender: e.target.value as Service['gender'] })}>
-            <option value="unisex">Everyone</option><option value="women">Women</option><option value="men">Men</option></select></Field>
+          <Field label="Category"><Select value={f.category_id} onChange={(e) => setF({ ...f, category_id: e.target.value })}>
+            <option value="">Uncategorised</option>{categories.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}</Select></Field>
+          <Field label="For"><Select value={f.gender} onChange={(e) => setF({ ...f, gender: e.target.value as Service['gender'] })}>
+            <option value="unisex">Everyone</option><option value="women">Women</option><option value="men">Men</option></Select></Field>
         </div>
         <Field label="Description (shown on the booking page)"><input className="input" value={f.description} onChange={(e) => setF({ ...f, description: e.target.value })} /></Field>
         <label className="check-row" style={{ padding: 0 }}><input type="checkbox" checked={f.online_bookable} onChange={(e) => setF({ ...f, online_bookable: e.target.checked })} />

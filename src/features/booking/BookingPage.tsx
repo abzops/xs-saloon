@@ -87,10 +87,10 @@ export function BookingPage() {
           <h1>You're booked</h1>
           <p className="muted">See you at {done.salon}.</p>
         </div>
-        <ul className="ios-list" style={{ listStyle: 'none', margin: 0, padding: 0, background: 'var(--paper)', borderRadius: 18 }}>
+        <dl className="bk-facts">
           {[['When', `${formatDay(d)}, ${time12(t)}`], ['With', done.staff], ['Services', chosen.map((x) => x.name).join(', ')], ['Estimated', formatINR(done.total_paise)], ['Booking ref', done.ref]]
-            .map(([k, v]) => <li key={k} className="item" style={{ cursor: 'default', minHeight: 52 }}><span className="main-col"><span className="meta">{k}</span></span><b style={{ textAlign: 'right' }}>{v}</b></li>)}
-        </ul>
+            .map(([k, v]) => <div key={k}><dt>{k}</dt><dd>{v}</dd></div>)}
+        </dl>
         {done.phone && <a className="btn block wa" href={waLink(done.phone, `Hi, I just booked online (ref ${done.ref}) for ${formatDay(d)} at ${time12(t)}.`)} target="_blank" rel="noopener noreferrer">
           <MessageCircle size={18} /> Message the salon</a>}
         {done.token && <Link className="btn block" to={`/booking/${done.token}`}>View or cancel this booking</Link>}

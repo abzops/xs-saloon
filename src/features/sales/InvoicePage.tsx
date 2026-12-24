@@ -5,7 +5,7 @@ import { Link, useParams, useSearchParams } from 'react-router';
 import { useCatalog, useRefresh, useSalon } from '../../app/salon';
 import { ReasonSheet, waLink } from '../../components/salon';
 import { UpiQr } from '../../components/UpiQr';
-import { BackLink, Empty, Field, Loading, Notice, Sheet, StatusBadge, useToast } from '../../components/ui';
+import { BackLink, Empty, Field, Loading, Notice, Sheet, StatusBadge, useToast, Select } from '../../components/ui';
 import { dateOf, formatDateTime, formatDay, formatTime } from '../../lib/dates';
 import { useText } from '../easy/text';
 import { errorMessage } from '../../lib/errors';
@@ -163,8 +163,8 @@ function CollectSheet({ invoiceId, due, onClose }: { invoiceId: string; due: num
     <Sheet title={t('collectTitle')} onClose={onClose}>
       <form className="stack lg" onSubmit={(e) => { e.preventDefault(); run.mutate(); }}>
         <div className="grid-2">
-          <Field label={t('method')}><select className="input" value={method} onChange={(e) => setMethod(e.target.value as Method)}>
-            {METHODS.map((m) => <option key={m} value={m}>{of('m', m)}</option>)}</select></Field>
+          <Field label={t('method')}><Select value={method} onChange={(e) => setMethod(e.target.value as Method)}>
+            {METHODS.map((m) => <option key={m} value={m}>{of('m', m)}</option>)}</Select></Field>
           <Field label={t('amount')} error={amount && !paise ? t('badAmount') : null}><input className="input num" inputMode="decimal" value={amount} onChange={(e) => setAmount(e.target.value)} /></Field>
         </div>
         {salon.upi_id && method === 'upi' && paise && paise <= due && <UpiQr vpa={salon.upi_id} name={salon.name} paise={paise} note={`${salon.name} bill`} />}

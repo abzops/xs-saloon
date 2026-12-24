@@ -1,5 +1,5 @@
 import { AlertTriangle, CheckCircle2, Info, X } from 'lucide-react';
-import { createContext, useCallback, useContext, useEffect, useLayoutEffect, useRef, useState, type PointerEvent as ReactPointerEvent, type ReactNode } from 'react';
+import { createContext, useCallback, useContext, useEffect, useLayoutEffect, useRef, useState, type ComponentProps, type PointerEvent as ReactPointerEvent, type ReactNode } from 'react';
 import { createPortal } from 'react-dom';
 import { Link, type LinkProps } from 'react-router';
 import { setTransition } from '../lib/motion';
@@ -17,10 +17,13 @@ const sheetHistory = (() => {
   const stack: (() => void)[] = [];
   let pushed = false;
   let pending: number | undefined;
+  let leaving = false; // our own Back is on its way: the browser answers a little later
   const mark = () => { try { window.history.pushState({ ...(window.history.state ?? {}), xsSheet: true }, ''); pushed = true; } catch { /* ignore */ } };
   const marked = () => !!(window.history.state as { xsSheet?: boolean } | null)?.xsSheet;
   if (typeof window !== 'undefined') {
     window.addEventListener('popstate', () => {
+      // The answer to our own Back. A sheet opened in the meantime must stay open, and gets its entry now.
+      if (leaving) { leaving = false; if (stack.length && !pushed) mark(); return; }
       if (!pushed || marked()) return;
       pushed = false;
       const top = stack[stack.length - 1];
@@ -32,7 +35,7 @@ const sheetHistory = (() => {
     open(close: () => void) {
       stack.push(close);
       if (pending) { clearTimeout(pending); pending = undefined; }
-      if (!pushed) mark();
+      if (!pushed && !leaving) mark();
       return () => {
         const i = stack.lastIndexOf(close);
         if (i >= 0) stack.splice(i, 1);
@@ -41,7 +44,7 @@ const sheetHistory = (() => {
           pending = undefined;
           if (stack.length || !pushed) return;
           pushed = false;
-          if (marked()) window.history.back();   // closed from the app: drop our entry (unless the page moved on)
+          if (marked()) { leaving = true; window.history.back(); }   // closed from the app: drop our entry (unless the page moved on)
         }, 80);
       };
     },
@@ -192,10 +195,13 @@ export function ToastProvider({ children }: { children: ReactNode }) {
     setToasts((t) => [...t, { id, text, tone }]);
     setTimeout(() => setToasts((t) => t.filter((x) => x.id !== id)), tone === 'bad' ? 6000 : 3500);
   }, []);
+  // A tall popup makes room for a message at the top, so the message never covers its title (see .sheet in app.css).
+  const box = useRef<HTMLDivElement>(null);
+  useLayoutEffect(() => { document.documentElement.style.setProperty('--toast-h', toasts.length ? `${box.current!.offsetHeight + 24}px` : '0px'); }, [toasts]);
   return (
     <ToastContext.Provider value={push}>
       {children}
-      <div className="toasts" role="status" aria-live="polite">
+      <div className="toasts" ref={box} role="status" aria-live="polite">
         {toasts.map((t) => (
           <div key={t.id} className={`toast ${t.tone === 'bad' ? 'bad' : ''}`}>
             {t.tone === 'bad' ? <AlertTriangle size={18} /> : <CheckCircle2 size={18} />}
@@ -288,15 +294,28 @@ export function Field({ label, hint, error, children }: { label: string; hint?: 
   );
 }
 
+/** A dropdown whose chosen value wraps instead of being cut. The browser's own dropdown lies invisibly on top of the text. */
+export function Select({ className = '', style, children, ...props }: ComponentProps<'select'>) {
+  const ref = useRef<HTMLSelectElement>(null);
+  const [text, setText] = useState('');
+  useLayoutEffect(() => { setText(ref.current?.selectedOptions[0]?.textContent ?? ''); });
+  return (
+    <span className={`input select ${className}`} style={style}>
+      <span className="select-text" aria-hidden>{text}</span>
+      <select ref={ref} {...props}>{children}</select>
+    </span>
+  );
+}
+
 export function Segmented<T extends string>({ value, options, onChange, label }: {
   value: T; options: { value: T; label: string }[]; onChange: (v: T) => void; label: string;
 }) {
   const wrap = useRef<HTMLDivElement>(null);
-  const [thumb, setThumb] = useState<{ x: number; w: number } | null>(null);
+  const [thumb, setThumb] = useState<{ x: number; y: number; w: number; h: number } | null>(null);
   useLayoutEffect(() => {
     const measure = () => {
       const el = wrap.current?.querySelector<HTMLButtonElement>('button[aria-pressed="true"]');
-      if (el) setThumb({ x: el.offsetLeft, w: el.offsetWidth });
+      if (el) setThumb({ x: el.offsetLeft, y: el.offsetTop, w: el.offsetWidth, h: el.offsetHeight });
     };
     measure();
     const ro = new ResizeObserver(measure);
@@ -305,7 +324,7 @@ export function Segmented<T extends string>({ value, options, onChange, label }:
   }, [value, options.length]);
   return (
     <div className="segmented" role="group" aria-label={label} ref={wrap}>
-      {thumb && <span className="thumb" aria-hidden style={{ transform: `translateX(${thumb.x}px)`, width: thumb.w }} />}
+      {thumb && <span className="thumb" aria-hidden style={{ transform: `translate(${thumb.x}px, ${thumb.y}px)`, width: thumb.w, height: thumb.h }} />}
       {options.map((o) => (
         <button key={o.value} type="button" aria-pressed={value === o.value} onClick={() => onChange(o.value)}>
           {o.label}

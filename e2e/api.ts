@@ -58,8 +58,8 @@ export async function stub(page: Page, role?: 'owner' | 'stylist', over: Record<
   const tables: Record<string, unknown[]> = {
     salons: (over.salons as unknown[]) ?? [sal], salon_staff: team, salon_subscriptions: [{ salon_id: id(1), plan: 'trial', status: 'trialing', trial_ends_at: new Date(now + 9 * 864e5).toISOString(), paid_until: null, complimentary: false, ...sub }],
     saas_prices: [['starter', 499], ['growth', 999], ['pro', 1999]].flatMap(([plan, r]) => [{ plan, period: 'month', amount_paise: Number(r) * 100 }, { plan, period: 'year', amount_paise: Number(r) * 1000 }]), saas_payments: (over.saas_payments as unknown[]) ?? [],
-    role_permissions: (PERMS[role ?? 'owner'] ?? []).map((permission) => ({ permission })), services: (over.services as unknown[]) ?? services, service_categories: [{ id: id(10), salon_id: id(1), name: 'Hair', sort: 1 }],
-    products, clients: [cl], appointments: appts.map((a, i) => ({ ...a, clients: cl, ...((over.appts as object[]) ?? [])[i] })), time_off: [], expenses: [], stock_moves: [],
+    role_permissions: (PERMS[role ?? 'owner'] ?? []).map((permission) => ({ permission })), services: (over.services as unknown[]) ?? services, service_categories: (over.service_categories as unknown[]) ?? [{ id: id(10), salon_id: id(1), name: 'Hair', sort: 1 }],
+    products: (over.products as unknown[]) ?? products, clients: [cl], appointments: appts.map((a, i) => ({ ...a, clients: cl, ...((over.appts as object[]) ?? [])[i] })), time_off: (over.time_off as unknown[]) ?? [], expenses: (over.expenses as unknown[]) ?? [], stock_moves: (over.stock_moves as unknown[]) ?? [],
     invoices: role === 'stylist' ? [] : [{ id: id(70), invoice_no: 'GS-2612-0042', created_at: at(12), status: 'paid', subtotal_paise: 223000, discount_paise: 0, taxable_paise: 200000, tax_paise: 23000, total_paise: 223000, tip_paise: 0,
       paid_paise: 223000, gst_rate_bp: 500, notes: null, void_reason: null, client_id: cl.id, clients: cl, ...(over.invoice as object), payments: [{ id: id(71), method: 'upi', amount_paise: 223000, status: 'ok', created_at: at(12) }],
       invoice_items: [{ id: id(72), kind: 'service', name: 'Hair spa', qty: 1, total_paise: 105000, staff_id: id(2), sort: 1, gst_rate_bp: 500, taxable_paise: 100000, tax_paise: 5000 },
@@ -75,7 +75,7 @@ export async function stub(page: Page, role?: 'owner' | 'stylist', over: Record<
     if (fn) {
       calls.push({ fn, body: req.postDataJSON() ?? {} });
       if (fn === 'public_cancel') { cancelled = true; return send(null); }
-      if (fn === 'public_booking') return send({ ref: 'ABC123', salon: salon.name, slug: 'glow', phone: salon.phone, address: 'Main Street', city: null, status: cancelled ? 'cancelled' : 'booked',
+      if (fn === 'public_booking' && !over.public_booking) return send({ ref: 'ABC123', salon: salon.name, slug: 'glow', phone: salon.phone, address: 'Main Street', city: null, status: cancelled ? 'cancelled' : 'booked',
         start: `${today}T10:30`, staff: 'Anu', services: ['Haircut'], total_paise: 60000, can_cancel: !cancelled });
       const v = fns[fn] ?? null;
       return v instanceof Error ? send({ code: 'P0001', message: v.message }, 400) : send(v);

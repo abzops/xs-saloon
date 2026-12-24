@@ -1,10 +1,10 @@
 import { useMutation, useQuery } from '@tanstack/react-query';
 import { CalendarOff, CalendarPlus, ChevronLeft, ChevronRight, Pencil, Phone, ReceiptIndianRupee } from 'lucide-react';
-import { useLayoutEffect, useRef, useState } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties } from 'react';
 import { Link, useNavigate, useSearchParams } from 'react-router';
 import { useCatalog, useRefresh, useSalon } from '../../app/salon';
 import { ClientPicker, ReasonSheet, ServicePicker, WhatsAppButton, type ClientLite } from '../../components/salon';
-import { Empty, Field, Loading, Notice, Segmented, Sheet, StatusBadge, initials, useToast } from '../../components/ui';
+import { Empty, Field, Loading, Notice, Segmented, Sheet, StatusBadge, initials, useToast, Select } from '../../components/ui';
 import { addDays, dateOf, dayOfWeek, formatDay, formatTime, minutesOfDay, time12, todayInSalon, zoned } from '../../lib/dates';
 import { errorMessage } from '../../lib/errors';
 import { formatINR } from '../../lib/money';
@@ -15,7 +15,49 @@ import { EasyBook } from '../easy/EasyBook';
 import { EasyDay } from '../easy/EasyDay';
 import { type Appointment, type Staff, type TimeOff } from '../../lib/types';
 
-const HH = 72; // px per hour
+/** px per hour, growing with the phone's own "larger text" setting so the words still fit. */
+const textScale = () => Math.max(1, (parseFloat(getComputedStyle(document.documentElement).fontSize) || 16) / 16);
+
+/** Bookings of one person that share a time stand side by side instead of on top of each other. */
+function lanes(list: Appointment[], hh: number) {
+  const place: Record<string, { lane: number; of: number }> = {};
+  let group: string[] = [], ends: number[] = [];
+  const close = () => { for (const id of group) place[id].of = ends.length; group = []; ends = []; };
+  for (const a of [...list].sort((x, y) => Date.parse(x.start_at) - Date.parse(y.start_at))) {
+    const start = Date.parse(a.start_at), end = Math.max(Date.parse(a.end_at), start + (24 / hh) * 36e5);
+    if (ends.length && ends.every((e) => e <= start)) close();
+    let lane = ends.findIndex((e) => e <= start);
+    if (lane < 0) lane = ends.length;
+    ends[lane] = end; group.push(a.id); place[a.id] = { lane, of: 1 };
+  }
+  close();
+  return { place, most: Math.max(1, ...Object.values(place).map((p) => p.of)) };
+}
+
+/** One booking on the calendar. A long name wraps; where only one line fits it becomes "Aleyamma K.". Lines that don't fit are left out whole, never cut. */
+function Block({ a, tz, style, onOpen }: { a: Appointment; tz: string; style: CSSProperties; onOpen: () => void }) {
+  const box = useRef<HTMLButtonElement>(null), name = useRef<HTMLElement>(null);
+  const full = a.clients?.full_name ?? '';
+  const [first, second] = full.split(/\s+/);
+  useLayoutEffect(() => {
+    const fit = () => {
+      const css = getComputedStyle(box.current!), b = name.current!;
+      b.textContent = full;
+      if (b.offsetHeight > box.current!.clientHeight - parseFloat(css.paddingTop) - parseFloat(css.paddingBottom) + 1) b.textContent = `${first}${second ? ` ${[...second][0]}.` : ''}`;
+    };
+    fit();
+    const ro = new ResizeObserver(fit); ro.observe(box.current!);
+    return () => ro.disconnect();
+  }, [full, first, second]);
+  return (
+    <button ref={box} className={`appt ${a.status}`} style={style} aria-label={`${full}, ${formatTime(a.start_at, tz)}`} onClick={onOpen}>
+      <b ref={name} />
+      <span className="s">{formatTime(a.start_at, tz)} · {a.appointment_services.map((x) => x.name).join(', ')}</span>
+      <StatusBadge status={a.status} />
+    </button>
+  );
+}
+
 const toMin = (t: string) => { const [h, m] = t.slice(0, 5).split(':').map(Number); return h * 60 + m; };
 const hhmm = (m: number) => `${String(Math.floor(m / 60)).padStart(2, '0')}:${String(m % 60).padStart(2, '0')}`;
 const CLOSED = ['cancelled', 'no_show'];
@@ -64,6 +106,10 @@ export function CalendarPage() {
   const open = list.reduce((m, a) => Math.min(m, Math.floor(minutesOfDay(a.start_at, tz) / 60) * 60), toMin(salon.open_time));
   const close = list.reduce((m, a) => Math.max(m, Math.ceil((minutesOfDay(a.end_at, tz) || 1440) / 60) * 60), toMin(salon.close_time));
   const cols = activeTeam.filter((s) => (s.bookable || list.some((a) => a.staff_id === s.id)) && (!staffFilter || s.id === staffFilter));
+  const scale = textScale(), HH = 72 * scale;
+  const laid = Object.fromEntries(cols.map((s) => [s.id, lanes(list.filter((a) => a.staff_id === s.id), HH)]));
+  const colW = (id: string) => scale * (laid[id].most > 1 ? 132 * laid[id].most : 180), timesW = 56 * scale;
+  const calW = timesW + cols.reduce((n, s) => n + colW(s.id), 0);
   const isToday = date === today;
   const nowMin = minutesOfDay(new Date(), tz);
   const slots: number[] = []; for (let m = open; m < close; m += 15) slots.push(m);
@@ -106,10 +152,10 @@ export function CalendarPage() {
         <button className="btn small" disabled={isToday} onClick={() => set('d', null)}>Today</button>
         <button className="btn icon-btn" onClick={() => set('d', addDays(date, 1))} aria-label="Next day"><ChevronRight size={20} /></button>
         <input type="date" className="input" value={date} onChange={(e) => e.target.value && set('d', e.target.value)} aria-label="Pick a date" />
-        <select className="input" style={{ width: 'auto', minHeight: 42 }} value={staffFilter} onChange={(e) => setStaffFilter(e.target.value)} aria-label="Team member">
+        <Select style={{ width: 'auto', minHeight: 42 }} value={staffFilter} onChange={(e) => setStaffFilter(e.target.value)} aria-label="Team member">
           <option value="">Whole team</option>
           {activeTeam.filter((s) => s.bookable).map((s) => <option key={s.id} value={s.id}>{s.display_name}</option>)}
-        </select>
+        </Select>
         {can('calendar.manage') && <button className="btn small" onClick={() => setLeaving(true)}><CalendarOff size={16} /> Leave</button>}
       </div>
 
@@ -125,17 +171,17 @@ export function CalendarPage() {
         <div className="card"><Empty title="No bookable team members">Add stylists in <Link to={`/s/${salon.slug}/team`}>Team</Link> to start booking.</Empty></div>
       ) : (
         <div className="cal" ref={scroller} style={{ ['--hh' as string]: `${HH}px` }}>
-          <div className="cal-head">
-            <div className="cal-corner" />
+          <div className="cal-head" style={{ minWidth: calW }}>
+            <div className="cal-corner" style={{ width: timesW }} />
             {cols.map((s) => (
-              <div key={s.id} className="cal-colh"><span className="dot" style={{ background: s.color }} />{s.display_name}
+              <div key={s.id} className="cal-colh" style={{ minWidth: colW(s.id) }}><span className="dot" style={{ background: s.color }} /><span className="who">{s.display_name}</span>
                 <span className="count num">{list.filter((a) => a.staff_id === s.id && !CLOSED.includes(a.status)).length}</span></div>
             ))}
           </div>
-          <div className="cal-body">
-            <div className="cal-times">{slots.map((m) => <div key={m}>{m % 60 === 0 && <span>{time12(hhmm(m)).replace(':00', '')}</span>}</div>)}</div>
+          <div className="cal-body" style={{ minWidth: calW }}>
+            <div className="cal-times" style={{ width: timesW }}>{slots.map((m) => <div key={m}>{m % 60 === 0 && <span>{time12(hhmm(m)).replace(':00', '')}</span>}</div>)}</div>
             {cols.map((s) => (
-              <div key={s.id} className="cal-col">
+              <div key={s.id} className="cal-col" style={{ minWidth: colW(s.id) }}>
                 {slots.map((m) => {
                   const closed = off(s, m);
                   return <div key={m} className={`cal-slot${(m + 15) % 60 === 0 ? ' hour' : ''}${closed ? ' off' : can('calendar.manage') ? ' open' : ''}`}
@@ -144,13 +190,9 @@ export function CalendarPage() {
                 {list.filter((a) => a.staff_id === s.id).map((a) => {
                   const st = minutesOfDay(a.start_at, tz), en = minutesOfDay(a.end_at, tz) || 24 * 60;
                   const top = ((st - open) / 60) * HH, h = Math.max(((en - st) / 60) * HH - 3, 24);
-                  return (
-                    <button key={a.id} className={`appt ${a.status}`} style={{ top, height: h, ['--staff' as string]: s.color }} onClick={() => set('a', a.id)}>
-                      <b>{a.clients?.full_name}</b>
-                      <span className="s">{formatTime(a.start_at, tz)} · {a.appointment_services.map((x) => x.name).join(', ')}</span>
-                      {h > 62 && <StatusBadge status={a.status} />}
-                    </button>
-                  );
+                  const { lane, of } = laid[s.id].place[a.id];
+                  return <Block key={a.id} a={a} tz={tz} onOpen={() => set('a', a.id)} style={{ top, height: h, left: `calc(${(lane / of) * 100}% + 4px)`, right: `calc(${(1 - (lane + 1) / of) * 100}% + 4px)`,
+                    paddingBlock: h < 34 * scale ? 2 : undefined, ['--staff' as string]: s.color }} />;
                 })}
                 {isToday && nowMin >= open && nowMin <= close && <div className="now-line" style={{ top: ((nowMin - open) / 60) * HH }} />}
               </div>
@@ -203,20 +245,24 @@ export function AppointmentSheet({ init, onClose, onSaved }: { init: FormInit; o
     onError: (e) => { if (/already has an appointment|on leave|marked closed/.test(errorMessage(e))) setConflict(true); },
   });
 
+  // The message and "Book anyway" are both seen without scrolling.
+  const foot = useRef<HTMLDivElement>(null);
+  useEffect(() => { if (save.error) foot.current?.scrollIntoView({ block: 'end' }); }, [save.error, conflict]);
+
   return (
     <Sheet title={t(init.id ? 'editAppt' : 'newAppt')} onClose={onClose}>
       <form className="stack lg" onSubmit={(e) => { e.preventDefault(); save.mutate(false); }}>
         <Field label={t('client')}><ClientPicker value={client} onChange={setClient} /></Field>
         <div className="field"><span>{t('services')}</span><ServicePicker value={serviceIds} onChange={setServiceIds} /></div>
         <Field label={t('stylist')}>
-          <select className="input" value={staff} onChange={(e) => { setStaff(e.target.value); setConflict(false); }}>
+          <Select value={staff} onChange={(e) => { setStaff(e.target.value); setConflict(false); }}>
             {bookable.map((s) => <option key={s.id} value={s.id}>{s.display_name}{s.title ? ` — ${s.title}` : ''}</option>)}
-          </select>
+          </Select>
         </Field>
         <div className="grid-2">
           <Field label={t('date')}><input type="date" className="input" value={date} onChange={(e) => { setDate(e.target.value); setConflict(false); }} /></Field>
-          <Field label={t('time')}><select className="input" value={time} onChange={(e) => { setTime(e.target.value); setConflict(false); }}>
-            {times.map((t) => <option key={t} value={t}>{time12(t)}</option>)}</select></Field>
+          <Field label={t('time')}><Select value={time} onChange={(e) => { setTime(e.target.value); setConflict(false); }}>
+            {times.map((t) => <option key={t} value={t}>{time12(t)}</option>)}</Select></Field>
         </div>
         {!init.id && (
           <div className="field"><span>{t('bookedVia')}</span>
@@ -224,10 +270,9 @@ export function AppointmentSheet({ init, onClose, onSaved }: { init: FormInit; o
               options={['walk_in', 'phone', 'whatsapp', 'instagram'].map((k) => ({ value: k, label: of('via', k) }))} /></div></div>
         )}
         <Field label={t('notes')}><textarea className="input" rows={2} value={notes} onChange={(e) => setNotes(e.target.value)} placeholder={t('notesHint')} /></Field>
-        {conflict && <Notice tone="warn">{t('pickAnother', w.problem(errorMessage(save.error)))}</Notice>}
-        {save.error && !conflict && <Notice tone="bad">{w.problem(errorMessage(save.error))}</Notice>}
         {chosen.length > 0 && <div className="total-line"><span className="muted">{t('min', minutes)}</span><b className="num">{formatINR(total)}</b></div>}
-        <div className="stack">
+        <div className="stack" ref={foot}>
+          {save.error && <Notice tone={conflict ? 'warn' : 'bad'}>{conflict ? t('pickAnother', w.problem(errorMessage(save.error))) : w.problem(errorMessage(save.error))}</Notice>}
           <button className="btn primary block xl" disabled={save.isPending || !client || !serviceIds.length || !staff}>
             {save.isPending ? <span className="spinner" /> : t(init.id ? 'saveChanges' : 'bookAppt')}
           </button>
@@ -367,9 +412,9 @@ function LeaveSheet({ date, onClose }: { date: string; onClose: () => void }) {
   return (
     <Sheet title={t('leaveTitle')} onClose={onClose}>
       <form className="stack lg" onSubmit={(e) => { e.preventDefault(); add.mutate(); }}>
-        <Field label={t('who')}><select className="input" value={who} onChange={(e) => setWho(e.target.value)}>
+        <Field label={t('who')}><Select value={who} onChange={(e) => setWho(e.target.value)}>
           {people.map((s) => <option key={s.id} value={s.id}>{s.display_name}</option>)}
-          {boss && <option value="salon">{t('wholeSalon')}</option>}</select></Field>
+          {boss && <option value="salon">{t('wholeSalon')}</option>}</Select></Field>
         <Segmented label={t('length')} value={allDay ? 'days' : 'hours'} onChange={(v) => setAllDay(v === 'days')}
           options={[{ value: 'days', label: t('fullDays') }, { value: 'hours', label: t('someHours') }]} />
         <div className="grid-2">

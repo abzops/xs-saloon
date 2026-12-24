@@ -4,7 +4,7 @@ import { useDeferredValue, useState } from 'react';
 import { Link, useSearchParams } from 'react-router';
 import { useSalon } from '../../app/salon';
 import { Empty, Loading, Notice, PushLink, Segmented, StatusBadge } from '../../components/ui';
-import { addDays, formatDateTime, todayInSalon, zoned } from '../../lib/dates';
+import { addDays, todayInSalon, zoned, whenLine } from '../../lib/dates';
 import { errorMessage } from '../../lib/errors';
 import { formatINR } from '../../lib/money';
 import { supabase } from '../../lib/supabase';
@@ -78,7 +78,7 @@ export function SalesPage() {
                 <PushLink className="item" to={`${base}/sales/${r.id}`}>
                   <span className="main-col">
                     <span className="title">{r.clients?.full_name ?? 'Walk-in customer'}</span>
-                    <span className="meta"><span className="num">{r.invoice_no}</span><span>{formatDateTime(r.created_at, tz)}</span></span>
+                    <span className="meta"><span className="num nb">{r.invoice_no}</span><span>{whenLine(r.created_at, tz)}</span></span>
                   </span>
                   <span className="end-col">
                     <b className="num">{formatINR(r.total_paise + r.tip_paise)}</b>

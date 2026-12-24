@@ -63,3 +63,26 @@ test('typing in a sheet keeps the keyboard when the page behind refreshes', asyn
   await page.keyboard.type('ily');
   await expect(reason).toHaveValue('Family');
 });
+
+test('a popup opened just as another one closes stays open', async ({ page }) => {
+  await stub(page, 'owner');
+  await page.goto('/s/glow/clients');
+  await page.goto('/s/glow/team');
+  const add = page.getByRole('button', { name: 'Add team member' });
+  await add.click();
+  await expect(page.getByRole('dialog')).toBeVisible();
+  // the worst moment: the app has asked the browser to go back, and the browser has not answered yet
+  await page.evaluate(() => {
+    const back = window.history.back.bind(window.history);
+    window.history.back = () => { back(); window.history.back = back; document.querySelector<HTMLElement>('[aria-label="Add team member"]')!.click(); };
+  });
+  await page.getByRole('dialog').getByRole('button', { name: 'Close' }).click();
+  await page.waitForTimeout(1200);
+  await expect(page.getByRole('dialog')).toHaveCount(1);
+  // and Back still works for it, once
+  await page.goBack();
+  await expect(page.getByRole('dialog')).toHaveCount(0);
+  await expect(page).toHaveURL(/\/team$/);
+  await page.goBack();
+  await expect(page).toHaveURL(/\/clients$/);
+});

@@ -4,8 +4,8 @@ import { useState } from 'react';
 import { useSearchParams } from 'react-router';
 import { Locked } from '../../components/Locked';
 import { useRefresh, useSalon } from '../../app/salon';
-import { Empty, Field, Loading, Notice, Segmented, Sheet, useToast } from '../../components/ui';
-import { formatDateTime } from '../../lib/dates';
+import { Empty, Field, Loading, Notice, Segmented, Sheet, useToast, Select } from '../../components/ui';
+import { whenLine } from '../../lib/dates';
 import { errorMessage } from '../../lib/errors';
 import { formatINR, paiseToInput, parseINR } from '../../lib/money';
 import { rpc, supabase } from '../../lib/supabase';
@@ -105,8 +105,8 @@ function ProductSheet({ p, onClose }: { p: Partial<Product>; onClose: () => void
         <Field label="Name"><input className="input" value={f.name} onChange={(e) => setF({ ...f, name: e.target.value })} placeholder="e.g. Argan Oil Shampoo 250 ml" /></Field>
         <div className="grid-2">
           <Field label="Brand"><input className="input" value={f.brand} onChange={(e) => setF({ ...f, brand: e.target.value })} /></Field>
-          <Field label="Type"><select className="input" value={f.kind} onChange={(e) => setF({ ...f, kind: e.target.value as Product['kind'] })}>
-            <option value="retail">For sale</option><option value="consumable">Salon use</option></select></Field>
+          <Field label="Type"><Select value={f.kind} onChange={(e) => setF({ ...f, kind: e.target.value as Product['kind'] })}>
+            <option value="retail">For sale</option><option value="consumable">Salon use</option></Select></Field>
         </div>
         <div className="grid-2">
           {f.kind === 'retail' && <Field label="Selling price (₹)" error={money(f.price) === null ? 'Enter a valid price' : null}><input className="input num" inputMode="decimal" value={f.price} onChange={(e) => setF({ ...f, price: e.target.value })} /></Field>}
@@ -114,12 +114,12 @@ function ProductSheet({ p, onClose }: { p: Partial<Product>; onClose: () => void
         </div>
         <div className="grid-2">
           <Field label="Alert when stock is at or below"><input className="input num" inputMode="decimal" value={f.reorder} onChange={(e) => setF({ ...f, reorder: e.target.value })} /></Field>
-          <Field label="Unit"><select className="input" value={f.unit} onChange={(e) => setF({ ...f, unit: e.target.value })}>
-            {['pc', 'bottle', 'tube', 'box', 'ml', 'g', 'kg', 'l'].map((u) => <option key={u}>{u}</option>)}</select></Field>
+          <Field label="Unit"><Select value={f.unit} onChange={(e) => setF({ ...f, unit: e.target.value })}>
+            {['pc', 'bottle', 'tube', 'box', 'ml', 'g', 'kg', 'l'].map((u) => <option key={u}>{u}</option>)}</Select></Field>
         </div>
         {f.kind === 'retail' && salon.gst_enabled && <Field label="GST rate" hint="Check the rate on the supplier's bill">
-          <select className="input" value={f.gst} onChange={(e) => setF({ ...f, gst: e.target.value })}>
-            {[0, 500, 1800, 4000].map((r) => <option key={r} value={r}>{r / 100}%</option>)}</select></Field>}
+          <Select value={f.gst} onChange={(e) => setF({ ...f, gst: e.target.value })}>
+            {[0, 500, 1800, 4000].map((r) => <option key={r} value={r}>{r / 100}%</option>)}</Select></Field>}
         {!p.id && <Field label="Opening stock"><input className="input num" inputMode="decimal" value={f.opening} onChange={(e) => setF({ ...f, opening: e.target.value })} placeholder="0" /></Field>}
         {save.error && <Notice tone="bad">{errorMessage(save.error)}</Notice>}
         <button className="btn primary block xl" disabled={save.isPending || !f.name.trim()}>Save product</button>
@@ -166,7 +166,7 @@ function StockSheet({ p, onClose, onEdit }: { p: Product; onClose: () => void; o
         {moves.data && moves.data.length > 0 && (
           <ul className="list grouped">{moves.data.map((m) => (
             <li key={m.id} className="item" style={{ cursor: 'default', minHeight: 52 }}>
-              <span className="main-col"><span className="title">{MOVE_LABEL[m.reason] ?? m.reason}</span><span className="meta"><span>{formatDateTime(m.created_at, salon.timezone)}</span>{m.note && <span>{m.note}</span>}</span></span>
+              <span className="main-col"><span className="title">{MOVE_LABEL[m.reason] ?? m.reason}</span><span className="meta"><span>{whenLine(m.created_at, salon.timezone)}</span>{m.note && <span>{m.note}</span>}</span></span>
               <b className="num" style={{ color: Number(m.qty) > 0 ? 'var(--ok)' : 'var(--bad)' }}>{Number(m.qty) > 0 ? '+' : ''}{Number(m.qty)}</b>
             </li>
           ))}</ul>

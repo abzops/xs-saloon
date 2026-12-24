@@ -4,7 +4,7 @@ import { useState } from 'react';
 import { useRefresh, useSalon } from '../../app/salon';
 import { Locked } from '../../components/Locked';
 import { ReasonSheet } from '../../components/salon';
-import { Field, Loading, Notice, Sheet, useToast } from '../../components/ui';
+import { Field, Loading, Notice, Sheet, useToast, Select } from '../../components/ui';
 import { csvCell } from '../../lib/bill';
 import { addDays, formatDate, formatDay, todayInSalon } from '../../lib/dates';
 import { errorMessage } from '../../lib/errors';
@@ -154,8 +154,8 @@ function ExpenseList({ expenses }: { expenses: Expense[] }) {
           <li key={e.id} className="item" style={{ cursor: 'default' }}>
             <span className="main-col"><span className="title">{e.category}</span>
               <span className="meta"><span>{formatDate(e.expense_date)}</span><span>{METHOD_LABEL[e.method]}</span>{e.description && <span>{e.description}</span>}</span></span>
-            <b className="num">{formatINR(e.amount_paise)}</b>
-            {can('expenses.manage') && <button className="btn ghost icon-btn" onClick={() => setRemoving(e)} aria-label="Remove expense"><X size={18} /></button>}
+            <span className="row" style={{ flexWrap: 'nowrap' }}><b className="num">{formatINR(e.amount_paise)}</b>
+            {can('expenses.manage') && <button className="btn ghost icon-btn" onClick={() => setRemoving(e)} aria-label="Remove expense"><X size={18} /></button>}</span>
           </li>
         ))}</ul>
       )}
@@ -180,12 +180,12 @@ function ExpenseSheet({ onClose }: { onClose: () => void }) {
     <Sheet title="Record expense" onClose={onClose}>
       <form className="stack lg" onSubmit={(e) => { e.preventDefault(); save.mutate(); }}>
         <div className="grid-2">
-          <Field label="Category"><select className="input" value={f.category} onChange={(e) => setF({ ...f, category: e.target.value })}>{EXP_CATS.map((c) => <option key={c}>{c}</option>)}</select></Field>
+          <Field label="Category"><Select value={f.category} onChange={(e) => setF({ ...f, category: e.target.value })}>{EXP_CATS.map((c) => <option key={c}>{c}</option>)}</Select></Field>
           <Field label="Amount (₹)" error={f.amount && !paise ? 'Enter a valid amount' : null}><input className="input num" inputMode="decimal" value={f.amount} onChange={(e) => setF({ ...f, amount: e.target.value })} /></Field>
         </div>
         <div className="grid-2">
           <Field label="Date"><input className="input" type="date" value={f.date} onChange={(e) => setF({ ...f, date: e.target.value })} /></Field>
-          <Field label="Paid by"><select className="input" value={f.method} onChange={(e) => setF({ ...f, method: e.target.value as Method })}>{METHODS.map((m) => <option key={m} value={m}>{METHOD_LABEL[m]}</option>)}</select></Field>
+          <Field label="Paid by"><Select value={f.method} onChange={(e) => setF({ ...f, method: e.target.value as Method })}>{METHODS.map((m) => <option key={m} value={m}>{METHOD_LABEL[m]}</option>)}</Select></Field>
         </div>
         <Field label="Description (optional)"><input className="input" value={f.description} onChange={(e) => setF({ ...f, description: e.target.value })} /></Field>
         {save.error && <Notice tone="bad">{errorMessage(save.error)}</Notice>}

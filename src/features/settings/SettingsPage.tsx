@@ -5,7 +5,7 @@ import { Link } from 'react-router';
 import { Locked } from '../../components/Locked';
 import { useMySalons, useSalon } from '../../app/salon';
 import { AppearanceControl } from '../../components/Appearance';
-import { Field, Notice, Sheet, useToast, Segmented } from '../../components/ui';
+import { Field, Notice, Sheet, useToast, Segmented, Select } from '../../components/ui';
 import { errorMessage } from '../../lib/errors';
 import { rpc, supabase } from '../../lib/supabase';
 import { useView } from '../../lib/view';
@@ -68,7 +68,7 @@ export function SettingsPage() {
       <section className="card stack lg">
         <h2>Online booking</h2>
         <p className="muted">Share this link on your Instagram bio, Google profile and WhatsApp. Clients choose services, a stylist and a free slot; the booking lands in your calendar instantly.</p>
-        <div className="row" style={{ flexWrap: 'nowrap' }}><input className="input" readOnly value={link} aria-label="Booking link" />
+        <div className="row"><output className="input link-box" aria-label="Booking link">{link}</output>
           <button className="btn icon-btn" onClick={copy} aria-label="Copy link"><Copy size={18} /></button>
           <a className="btn icon-btn" href={link} target="_blank" rel="noopener noreferrer" aria-label="Open booking page"><ExternalLink size={18} /></a></div>
         <a className="btn wa" style={{ justifySelf: 'start' }} target="_blank" rel="noopener noreferrer"
@@ -84,13 +84,11 @@ export function SettingsPage() {
         <>
           <section className="card stack lg">
             <h2>Salon</h2>
+            <Field label="Name"><input className="input" value={f.name} onChange={set('name')} /></Field>
+            <Field label="Address"><textarea className="input" rows={2} value={f.address} onChange={(e) => setF({ ...f, address: e.target.value.replace(/\n/g, ' ') })} /></Field>
             <div className="grid-2">
-              <Field label="Name"><input className="input" value={f.name} onChange={set('name')} /></Field>
-              <Field label="Phone"><input className="input" inputMode="tel" value={f.phone} onChange={set('phone')} /></Field>
-            </div>
-            <div className="grid-2">
-              <Field label="Address"><input className="input" value={f.address} onChange={set('address')} /></Field>
               <Field label="City"><input className="input" value={f.city} onChange={set('city')} /></Field>
+              <Field label="Phone"><input className="input" inputMode="tel" value={f.phone} onChange={set('phone')} /></Field>
             </div>
             <Field label="Email"><input className="input" type="email" value={f.email} onChange={set('email')} /></Field>
           </section>
@@ -100,8 +98,8 @@ export function SettingsPage() {
               <Field label="Opens"><input className="input" type="time" value={f.open_time} onChange={set('open_time')} /></Field>
               <Field label="Closes"><input className="input" type="time" value={f.close_time} onChange={set('close_time')} /></Field>
             </div>
-            <Field label="Booking slots"><select className="input" value={f.slot_minutes} onChange={(e) => setF({ ...f, slot_minutes: Number(e.target.value) })}>
-              {[10, 15, 20, 30, 60].map((m) => <option key={m} value={m}>Every {m} minutes</option>)}</select></Field>
+            <Field label="Booking slots"><Select value={f.slot_minutes} onChange={(e) => setF({ ...f, slot_minutes: Number(e.target.value) })}>
+              {[10, 15, 20, 30, 60].map((m) => <option key={m} value={m}>Every {m} minutes</option>)}</Select></Field>
           </section>
           <section className="card stack lg">
             <h2>GST and bills</h2>
@@ -111,9 +109,9 @@ export function SettingsPage() {
             {f.gst_enabled && (
               <div className="grid-2">
                 <Field label="GSTIN"><input className="input" value={f.gstin} onChange={set('gstin')} placeholder="32ABCDE1234F1Z5" /></Field>
-                <Field label="Rate for services" hint="Salon services are 5% without input credit. Products use the rate set in Inventory."><select className="input" value={f.gst_pct} onChange={set('gst_pct')}>{[...new Set(['5', String(salon.gst_rate_bp / 100)])].map((r) => <option key={r} value={r}>{r}%</option>)}</select></Field>
-                <Field label="Menu prices"><select className="input" value={f.prices_include_tax ? '1' : '0'} onChange={(e) => setF({ ...f, prices_include_tax: e.target.value === '1' })}>
-                  <option value="1">Include GST</option><option value="0">Exclude GST (added on bill)</option></select></Field>
+                <Field label="Rate for services" hint="Salon services are 5% without input credit. Products use the rate set in Inventory."><Select value={f.gst_pct} onChange={set('gst_pct')}>{[...new Set(['5', String(salon.gst_rate_bp / 100)])].map((r) => <option key={r} value={r}>{r}%</option>)}</Select></Field>
+                <Field label="Menu prices"><Select value={f.prices_include_tax ? '1' : '0'} onChange={(e) => setF({ ...f, prices_include_tax: e.target.value === '1' })}>
+                  <option value="1">Include GST</option><option value="0">Exclude GST (added on bill)</option></Select></Field>
               </div>
             )}
             <Field label="Bill number prefix" hint={`Next bill: ${(f.invoice_prefix || 'INV').toUpperCase()}-YYMM-${String(salon.invoice_seq + 1).padStart(4, '0')}`}>

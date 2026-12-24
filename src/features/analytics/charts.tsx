@@ -249,7 +249,7 @@ export function ChartCard({ title, headline, children, table, wide }: {
         <div className="table-wrap">
           <table className="data">
             <thead><tr>{table.head.map((h, i) => <th key={h} className={i ? 'r' : undefined}>{h}</th>)}</tr></thead>
-            <tbody>{table.rows.map((r, i) => <tr key={i}>{r.map((c, j) => <td key={j} className={j ? 'r num' : undefined}>{c}</td>)}</tr>)}</tbody>
+            <tbody>{table.rows.map((r, i) => <tr key={i}>{r.map((c, j) => <td key={j} className={j ? 'r num' : undefined} data-label={table.head[j]}>{c}</td>)}</tr>)}</tbody>
           </table>
         </div>
       ) : children}

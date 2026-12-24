@@ -5,7 +5,7 @@ import { Link, useParams } from 'react-router';
 import { useCatalog, useSalon } from '../../app/salon';
 import { WhatsAppButton, type ClientLite } from '../../components/salon';
 import { BackLink, Empty, Loading, Notice, PushLink, Segmented, Sheet, StatusBadge, initials } from '../../components/ui';
-import { dateOf, formatDate, formatDateTime, todayInSalon } from '../../lib/dates';
+import { dateOf, formatDate, formatDateTime, todayInSalon, whenLine } from '../../lib/dates';
 import { errorMessage } from '../../lib/errors';
 import { formatINR } from '../../lib/money';
 import { supabase } from '../../lib/supabase';
@@ -70,7 +70,7 @@ export function ClientDetail() {
         <span className="avatar" aria-hidden>{initials(d.full_name)}</span>
         <div style={{ flex: 1, minWidth: 0 }}>
           <h1>{d.full_name}</h1>
-          <p className="muted">{d.phone} · Client #{d.client_no} · {SOURCE_LABEL[d.source] ?? d.source}</p>
+          <p className="muted"><span className="nb">{d.phone}</span> · <span className="nb">Client #{d.client_no}</span> · <span className="nb">{SOURCE_LABEL[d.source] ?? d.source}</span></p>
           {d.tags.length > 0 && <div className="row" style={{ marginTop: 6 }}>{d.tags.map((t) => <span key={t} className="tag">{t}</span>)}</div>}
         </div>
       </div>
@@ -109,14 +109,14 @@ export function ClientDetail() {
           <ul className="list card flush">{appts.data.map((a) => (
             <li key={a.id}><PushLink className="item" to={`${base}/calendar?d=${dateOf(a.start_at, tz)}&a=${a.id}`}>
               <span className="main-col"><span className="title">{a.appointment_services.map((x) => x.name).join(', ')}</span>
-                <span className="meta"><span>{formatDateTime(a.start_at, tz)}</span><span>{staffName(a.staff_id)}</span></span></span>
+                <span className="meta"><span>{whenLine(a.start_at, tz)}</span><span>{staffName(a.staff_id)}</span></span></span>
               <span className="end-col"><StatusBadge status={a.status} /></span></PushLink></li>
           ))}</ul>
         )) : (bills.isPending ? <Loading rows={3} /> : !bills.data?.length ? <div className="card"><Empty title="No bills yet" /></div> : (
           <ul className="list card flush">{bills.data.map((b) => (
             <li key={b.id}><PushLink className="item" to={`${base}/sales/${b.id}`}>
               <span className="main-col"><span className="title">{b.invoice_items.map((x) => x.name).join(', ')}</span>
-                <span className="meta"><span className="num">{b.invoice_no}</span><span>{formatDateTime(b.created_at, tz)}</span></span></span>
+                <span className="meta"><span className="num nb">{b.invoice_no}</span><span>{whenLine(b.created_at, tz)}</span></span></span>
               <span className="end-col"><b className="num">{formatINR(b.total_paise + b.tip_paise)}</b><StatusBadge status={b.status} /></span></PushLink></li>
           ))}</ul>
         ))}

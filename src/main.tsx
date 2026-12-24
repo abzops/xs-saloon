@@ -5,6 +5,7 @@ import './styles/elevation.css';
 import './styles/salon.css';
 import './styles/easy.css';
 import './lib/theme';
+import './lib/fitInputs';
 
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { lazy, StrictMode, Suspense, useEffect, type ReactNode } from 'react';

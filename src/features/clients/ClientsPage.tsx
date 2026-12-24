@@ -3,7 +3,7 @@ import { Plus, Search } from 'lucide-react';
 import { useDeferredValue, useState } from 'react';
 import { useNavigate, useSearchParams } from 'react-router';
 import { useRefresh, useSalon } from '../../app/salon';
-import { Collapse, Empty, Field, Loading, Notice, PushLink, Segmented, Sheet, initials, useToast } from '../../components/ui';
+import { Collapse, Empty, Field, Loading, Notice, PushLink, Segmented, Sheet, initials, useToast, Select } from '../../components/ui';
 import { todayInSalon } from '../../lib/dates';
 import { errorMessage } from '../../lib/errors';
 import { formatINR } from '../../lib/money';
@@ -123,10 +123,8 @@ export function ClientForm({ client, onDone }: { client?: Client; onDone: (id?: 
       {!client && <button type="button" className="btn ghost small" style={{ justifySelf: 'start' }} onClick={() => setMore((v) => !v)}>{more ? 'Fewer details' : 'More details'}</button>}
       <Collapse open={more}>
         <div className="stack lg">
-          <div className="grid-2">
-            <Field label="Email"><input className="input" type="email" value={f.email} onChange={set('email')} /></Field>
-            <Field label="Gender"><select className="input" value={f.gender} onChange={set('gender')}><option value="">—</option><option value="female">Female</option><option value="male">Male</option><option value="other">Other</option></select></Field>
-          </div>
+          <Field label="Email"><input className="input" type="email" value={f.email} onChange={set('email')} /></Field>
+          <Field label="Gender"><Select value={f.gender} onChange={set('gender')}><option value="">—</option><option value="female">Female</option><option value="male">Male</option><option value="other">Other</option></Select></Field>
           <div className="grid-2">
             <Field label="Birthday"><input className="input" type="date" value={f.date_of_birth} onChange={set('date_of_birth')} /></Field>
             <Field label="Anniversary"><input className="input" type="date" value={f.anniversary} onChange={set('anniversary')} /></Field>

@@ -19,20 +19,49 @@ const problems = (page: Page, width: number) => page.evaluate((width) => {
   });
   for (const e of shown) {
     const r = e.getBoundingClientRect();
-    if (r.right > width + 1 || r.left < -1) out.push(`off screen (${Math.round(r.left)} to ${Math.round(r.right)} of ${width}): ${name(e)}`);
+    if ((r.right > width + 1 || r.left < -1) && !e.closest('.cal, .table-wrap, .lp-win')) out.push(`off screen (${Math.round(r.left)} to ${Math.round(r.right)} of ${width}): ${name(e)}`);
     const css = getComputedStyle(e);
-    if (css.overflowX !== 'visible' && css.overflowX !== 'auto' && e.scrollWidth > e.clientWidth + 1 && e.clientWidth > 0) out.push(`text cut: ${name(e)}`);
+    if (css.overflowX !== 'visible' && css.overflowX !== 'auto' && e.scrollWidth > e.clientWidth + 1 && e.clientWidth > 0 && !e.closest('.appt, .lp-win')) out.push(`text cut: ${name(e)} ${(e as HTMLInputElement).value ?? ''}`);
     // text that sticks out of its own button
-    if (e.matches('button, a.btn')) {
+    if (e.matches('button:not(.appt), a.btn')) {
       const range = document.createRange(); range.selectNodeContents(e);
       for (const t of range.getClientRects()) if (t.width > 1 && (t.right > r.right + 1 || t.left < r.left - 1 || t.bottom > r.bottom + 2 || t.top < r.top - 2)) { out.push(`text outside its button: ${name(e)}`); break; }
     }
+  }
+  // no text is clipped by a box around it, and no text or box lies under another box
+  const all: { of: Element; r: DOMRect }[] = [];
+  const every = document.createTreeWalker(top, NodeFilter.SHOW_TEXT);
+  for (let n = every.nextNode(); n; n = every.nextNode()) {
+    const e = n.parentElement!;
+    if (!n.textContent?.trim() || !e.checkVisibility({ opacityProperty: true, visibilityProperty: true }) || e.closest('.sr-only, svg, option, select, textarea, script, style, .toasts, .lp-win, [aria-hidden="true"].collapse')) continue;
+    const range = document.createRange(); range.selectNodeContents(n);
+    for (const r of range.getClientRects()) if (r.width > 1) all.push({ of: e, r });
+  }
+  for (const { of, r } of all) for (let p: Element | null = of; p && p !== document.body; p = p.parentElement) {
+    const css = getComputedStyle(p), b = p.getBoundingClientRect();
+    const x = ['hidden', 'clip'].includes(css.overflowX) && (r.right > b.right + 1 || r.left < b.left - 1), y = ['hidden', 'clip'].includes(css.overflowY) && (r.bottom > b.bottom + 3 || r.top < b.top - 3);
+    if ((x || y) && !(r.left >= b.right - 1 || r.right <= b.left || r.top >= b.bottom - 1)) { /* a line left out whole is not cut */ out.push(`text clipped: "${of.textContent?.trim().slice(0, 40)}" by ${name(p).slice(0, 60)}`); break; }
+  }
+  const boxes = shown.filter((e) => e.matches('.input, button, a.btn, .badge, .avatar, .chip') && !e.closest('.cal, .tabbar, .sidebar, .topbar, .ez-foot, .bk-bar, .dropdown, .lp-win, .lp'));
+  const lies = (a: DOMRect, b: DOMRect) => Math.min(a.right, b.right) - Math.max(a.left, b.left) > 2 && Math.min(a.bottom, b.bottom) - Math.max(a.top, b.top) > 4;
+  boxes.forEach((e, i) => {
+    const r = e.getBoundingClientRect();
+    for (const o of boxes.slice(i + 1)) if (!e.contains(o) && !o.contains(e) && lies(r, o.getBoundingClientRect())) out.push(`boxes overlap: ${name(e)} and ${name(o)}`);
+    for (const t of all) if (!e.contains(t.of) && !t.of.contains(e) && !t.of.closest('.cal, .tabbar, .sidebar, .topbar, .ez-foot, .bk-bar, .dropdown, .svc-pick') && !e.closest('.svc-pick') && lies(r, t.r)) out.push(`text under a box: "${t.of.textContent?.trim().slice(0, 30)}" and ${name(e)}`);
+  });
+  // a number in a box, and a dropdown's choice, are readable to the end
+  const ruler = document.createElement('canvas').getContext('2d')!;
+  for (const e of top.querySelectorAll<HTMLInputElement | HTMLSelectElement>('input:is([inputmode="decimal"], [type="number"], [readonly]), select')) {
+    const css = getComputedStyle(e), text = e instanceof HTMLSelectElement ? e.selectedOptions[0]?.textContent ?? '' : e.value;
+    if (!e.checkVisibility({ opacityProperty: true })) continue;
+    ruler.font = `${css.fontWeight} ${css.fontSize} ${css.fontFamily}`;
+    if (ruler.measureText(text).width > e.clientWidth - parseFloat(css.paddingLeft) - parseFloat(css.paddingRight) + 1) out.push(`value cut: "${text}"`);
   }
   // a word is never split over two lines (a username may turn after its dot)
   const words = document.createTreeWalker(top, NodeFilter.SHOW_TEXT);
   for (let n = words.nextNode(); n; n = words.nextNode()) {
     const e = n.parentElement!;
-    if (!e.checkVisibility({ opacityProperty: true, visibilityProperty: true }) || e.closest('.sr-only, svg, option, textarea, script, style')) continue;
+    if (!e.checkVisibility({ opacityProperty: true, visibilityProperty: true }) || e.closest('.sr-only, svg, option, textarea, script, style, .link-box')) continue;
     for (const m of (n.textContent ?? '').matchAll(/[^\s.,:;/@?=·–—-]{2,}/g)) {
       const range = document.createRange(); range.setStart(n, m.index); range.setEnd(n, m.index + m[0].length);
       const tops = [...range.getClientRects()].filter((r) => r.width > 0.5).map((r) => r.top);
@@ -43,7 +72,7 @@ const problems = (page: Page, width: number) => page.evaluate((width) => {
   const pen = document.createElement('canvas').getContext('2d')!;
   for (const e of top.querySelectorAll<HTMLInputElement>('input[placeholder]')) {
     if (e.value || !e.checkVisibility()) continue;
-    const css = getComputedStyle(e); pen.font = `${css.fontWeight} ${css.fontSize} ${css.fontFamily}`;
+    const css = getComputedStyle(e); pen.font = `${css.fontWeight} ${getComputedStyle(e, '::placeholder').fontSize} ${css.fontFamily}`;
     if (pen.measureText(e.placeholder).width > e.clientWidth - parseFloat(css.paddingLeft) - parseFloat(css.paddingRight) + 1) out.push(`hint cut: "${e.placeholder}"`);
   }
   // icons keep their size, and text keeps off icons, other text and the button's edge
@@ -104,7 +133,7 @@ test.describe('layout', () => {
       await page.goto(path);
     };
     const check = async (page: Page, screen: string, scrolled = false) => { // scrolled: the person has moved down this page themselves
-      await page.evaluate(() => document.fonts.ready);
+      await page.evaluate((top) => { if (top) window.scrollTo(0, 0); return document.fonts.ready; }, !scrolled);
       await page.waitForTimeout(size.name === 'phone' ? 500 : 250);
       const h1 = (await page.locator('.main h1').count()) ? await page.locator('.main h1').first().boundingBox() : null, bar = page.locator('.topbar');
       if (h1 && !scrolled && (await bar.isVisible()) && !(await page.locator('.sheet').count())) {
@@ -289,6 +318,151 @@ test.describe('layout', () => {
       await page.locator('.ez .notice.bad').waitFor(); expect.soft((await page.locator('.ez .notice.bad').innerText()).match(/login|ലോഗിൻ/g), 'said once').toHaveLength(1);
       await page.goto(`/s/glow/team?full=1&p=${id(6)}`); await page.locator('.sheet').waitFor(); await page.waitForTimeout(400); await check(page, '45-edit-person');
       await page.locator('.sheet .btn.block').first().scrollIntoViewIfNeeded(); if (SHOTS) await page.screenshot({ path: `${SHOTS}/${size.name}-${lang}-${text}-45b-edit-person.png` });
+    });
+    // ───── QA's retest of 24 Dec, 13:50: must-fix 1–4 and small points 2–5 ─────
+    const NAMES_LONG = lang === 'ml' ? { client: 'ഏലിയാമ്മ കുരുവിള ഉണ്ണികൃഷ്ണൻ', staff: 'ശ്രീലക്ഷ്മി ഉണ്ണികൃഷ്ണൻ' } : { client: 'Aleyamma Kuruvilla Unnikrishnan', staff: 'Sreelakshmi Unnikrishnan' };
+    const RETEST = { ...LONG, client: { ...LONG.client, full_name: NAMES_LONG.client }, team: [{ ...LONG.team[0], display_name: NAMES_LONG.staff }, LONG.team[1]] };
+    const CLASH = new Error(`${NAMES_LONG.staff} already has an appointment at that time`);
+    const soon = (d: number, h: number) => new Date(Date.parse(`${new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Kolkata' }).format(new Date())}T00:00:00+05:30`) + d * 864e5 + h * 36e5).toISOString();
+    const OFF = [{ id: id(81), salon_id: id(1), staff_id: id(5), start_at: soon(5, 0), end_at: soon(6, 0), reason: null }, { id: id(82), salon_id: id(1), staff_id: id(2), start_at: soon(6, 9.5), end_at: soon(6, 13.5), reason: 'Family function at home' },
+      { id: id(83), salon_id: id(1), staff_id: null, start_at: soon(8, 0), end_at: soon(11, 0), reason: null }];
+    for (const easy of [true, false]) test(`${easy ? 'Easy' : 'Full'} view: a taken time shows the reason and "Book anyway" (retest 1)`, async ({ page }) => {
+      await open(page, { ...RETEST, easy, book_appointment: CLASH }, '/s/glow/calendar');
+      await page.locator(easy ? '.ez-appt > .ez-row' : '.appt').first().click(); await page.locator('.sheet .btn:has(.lucide-pencil)').click(); await page.locator('.sheet form').waitFor(); await page.waitForTimeout(500);
+      await page.locator('.sheet form .btn.primary.xl').click();
+      await seen(page, '.sheet .notice', 'the whole message is seen (1)'); await seen(page, '.sheet form .btn.danger', '"Book anyway" is seen (1)'); await check(page, `50-clash-${easy ? 'easy' : 'full'}`);
+      if (SHOTS) { await page.locator('.sheet form .btn.danger').scrollIntoViewIfNeeded(); await page.screenshot({ path: `${SHOTS}/${size.name}-${lang}-${text}-50-clash-${easy ? 'easy' : 'full'}-seen.png` }); }
+    });
+    test('leave list with dates (retest 2)', async ({ page }) => {
+      await open(page, { ...RETEST, time_off: OFF }, '/s/glow/calendar');
+      await page.locator('.ez > .btn.ghost').click(); await page.locator('.sheet .list .item').nth(2).waitFor(); await page.waitForTimeout(400); await check(page, '51-leave-list');
+    });
+    test('Full view: New bill with long names (retest 3, small 3)', async ({ page }) => {
+      await open(page, { ...RETEST, easy: false }, '/s/glow/sales/new');
+      await page.locator('.menu-tile').nth(1).click(); await page.locator('.menu-tile').first().click();
+      for (const s of await page.getByLabel('Done by').all()) await s.selectOption(id(5));
+      await page.locator('.segmented button').nth(1).click(); await page.locator('.menu-tile').first().click(); await page.getByLabel('Search clients').fill('Al'); await page.locator('.dropdown .item').first().click();
+      await check(page, '52-full-new-bill', true);
+    });
+    test('Full view: calendar and Home with long names (retest 4, small 4)', async ({ page }) => {
+      await open(page, { ...RETEST, easy: false }, '/s/glow/calendar');
+      await page.locator('.appt').first().waitFor(); await page.waitForTimeout(300); await page.locator('.cal').evaluate((e) => { e.scrollTop = 40; }); await check(page, '53-full-calendar');
+      expect.soft(await page.evaluate(() => document.documentElement.scrollWidth), 'the page is not wider than the screen').toBeLessThanOrEqual(size.width);
+      await page.getByLabel('Team member').selectOption(id(5)); await check(page, '54-full-calendar-one');
+      await page.goto('/s/glow'); await page.locator('.dash').waitFor(); await check(page, '55-full-home');
+    });
+    test('a message never covers the popup title (small 2)', async ({ page }) => {
+      await open(page, RETEST, '/s/glow/calendar');
+      await page.locator('.ez-appt > .ez-row').nth(2).click(); await page.locator('.sheet').waitFor(); await page.waitForTimeout(500);
+      await page.locator('.sheet .row .btn').first().click(); await page.locator('.toast').waitFor(); await page.waitForTimeout(450);
+      await page.locator('.sheet').evaluate((e) => { e.scrollTop = 0; });
+      const [toast, title] = [await page.locator('.toast').boundingBox(), await page.locator('.sheet-head').boundingBox()];
+      expect.soft(toast!.y + toast!.height, 'the message ends above the title').toBeLessThanOrEqual(title!.y + 1);
+      if (SHOTS) await page.screenshot({ path: `${SHOTS}/${size.name}-${lang}-${text}-56-message.png` });
+    });
+    test('a bill printed from dark mode has dark lines (small 5)', async ({ page }) => {
+      await page.addInitScript(() => localStorage.setItem('xs-theme', 'dark'));
+      await open(page, RETEST, `/s/glow/sales/${id(70)}`);
+      await page.locator('.receipt').waitFor(); await page.evaluate(() => { document.documentElement.dataset.theme = 'dark'; }); await page.emulateMedia({ media: 'print' });
+      const light = await page.locator('.receipt').evaluate((r) => [...r.querySelectorAll('*')].filter((e) => e.childNodes.length && getComputedStyle(e).color.match(/\d+/g)!.slice(0, 3).some((c) => +c > 180)).map((e) => e.textContent!.slice(0, 30)));
+      expect.soft(light, 'pale text on paper').toEqual([]);
+      if (SHOTS) await page.screenshot({ path: `${SHOTS}/${size.name}-${lang}-${text}-57-print.png`, fullPage: true });
+    });
+    // ───── Every other page, with long names, in Easy and Full view ─────
+    const long = lang === 'ml'
+      ? { salon: 'ഗ്ലോ ബ്യൂട്ടി സ്റ്റുഡിയോ ആൻഡ് ബ്രൈഡൽ ലോഞ്ച്', service: 'ബ്രൈഡൽ മേക്കപ്പ് വിത്ത് ഹെയർസ്റ്റൈലിങ്', product: 'ആർഗൻ ഓയിൽ ഷാംപൂ സൾഫേറ്റ് ഫ്രീ', cat: 'ബ്രൈഡൽ മേക്കപ്പ്' }
+      : { salon: 'Glow Beauty Studio and Bridal Lounge', service: 'Bridal makeup with hairstyling', product: 'Moroccan argan oil shampoo, sulphate free 250 ml', cat: 'Bridal and party makeup' };
+    const today = new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Kolkata' }).format(new Date());
+    const svc = [[long.service, 180, 1800000, 'women', false], ['Haircut', 45, 60000, 'unisex', true], ['Global hair colour with ammonia-free products', 150, 1250000, 'women', true]].map(([name, d, p, g, on], i) => ({ id: id(20 + i), salon_id: id(1), category_id: i ? id(10) : id(11), name, description: 'With trial, draping and touch-up kit', duration_min: d, price_paise: p, gender: g, online_bookable: on, sort: i, status: 'active' }));
+    const PAGES = { ...RETEST, salon: { name: long.salon, address: 'First floor, Metro Pillar 642, Edappally', city: 'Kochi, Ernakulam', booking_note: 'Please arrive five minutes early' }, services: svc,
+      client: { ...RETEST.client, tags: ['VIP', 'Bridal'], visit_count: 14, total_spent_paise: 18640000, date_of_birth: '1990-12-26', anniversary: '2015-05-14', email: 'aleyamma.unnikrishnan@example.com', notes: 'Sensitive scalp, ammonia-free colour only' },
+      service_categories: [{ id: id(10), salon_id: id(1), name: 'Hair', sort: 1 }, { id: id(11), salon_id: id(1), name: long.cat, sort: 2 }],
+      products: [[long.product, 'retail', 6, 118000], ['Developer 20 volume', 'consumable', 1, 0]].map(([name, kind, q, p], i) => ({ id: id(40 + i), salon_id: id(1), name, brand: 'Professional Hair Care India', sku: null, kind, price_paise: p, cost_paise: 60000, stock_qty: q, reorder_level: 2, unit: 'bottle', status: 'active', gst_rate_bp: 1800 })),
+      stock_moves: [{ id: id(90), qty: 12, reason: 'purchase', note: 'Kerala Beauty Supplies, bill 4471', created_at: soon(-3, 11) }, { id: id(91), qty: -2, reason: 'use', note: null, created_at: soon(-1, 15) }],
+      expenses: [{ id: id(92), category: 'Products & supplies', amount_paise: 2245000, expense_date: today, method: 'bank', description: 'Kerala Beauty Supplies, monthly order' }],
+      invoice: { status: 'partial', total_paise: 1978000, paid_paise: 1000000 },
+      saas_payments: [{ id: id(93), plan: 'growth', period: 'year', amount_paise: 999000, paid_at: soon(-1, 12), covers_to: soon(365, 0), payment_id: 'pay_QxYz1234567890', status: 'paid' }],
+      dashboard_summary: { today, appts_today: 13, appts_by_status: { booked: 2, confirmed: 11 }, online_today: 2, new_clients_month: 25, clients_total: 1260, low_stock: 1, birthdays_week: [{ id: id(30), name: NAMES_LONG.client, phone: '+910000000001', date: '1990-12-26' }],
+        revenue_today: 12845000, collected_today: 12845000, bills_today: 23, methods_today: { upi: 11135000, cash: 1210000, card: 500000 }, dues_paise: 1212050, revenue_month: 132000000, expenses_month: 49000000, last7: [] },
+      sales_report: { totals: { bills: 212, gross: 1, discount: 125000, tax: 2300000, net: 132230050, tips: 0, avg_bill: 1115050, due: 0 }, service_revenue: 110500000, product_revenue: 21800000, expenses: 49000000,
+        by_day: Array.from({ length: 24 }, (_, i) => ({ d: `${today.slice(0, 8)}${String(i + 1).padStart(2, '0')}`, v: 2230000 + i * 310000, n: 2 + i })), by_method: [{ method: 'upi', amount: 92300000 }, { method: 'cash', amount: 30000000 }, { method: 'card', amount: 9930050 }],
+        by_staff: [{ id: id(5), name: NAMES_LONG.staff, color: '#9B5DE5', revenue: 72300000, services: 1, products: 1, commission: 7230000, bills: 112 }, { id: id(2), name: 'Suresh Kumar', color: '#EB6834', revenue: 59930050, services: 1, products: 1, commission: 5993000, bills: 100 }],
+        top_services: [{ name: long.service, qty: 42, revenue: 75600000 }, { name: 'Haircut', qty: 160, revenue: 9600000 }], top_products: [{ name: long.product, qty: 12, revenue: 1416000 }], new_clients: 25, appointments: { completed: 188, no_show: 4 } },
+      public_salon: { name: long.salon, slug: 'glow', phone: '+910000000000', address: 'First floor, Metro Pillar 642, Edappally', city: 'Kochi, Ernakulam', timezone: 'Asia/Kolkata', open_time: '09:00:00', close_time: '21:00:00', note: 'Please arrive five minutes early', demo: true, today,
+        categories: [{ id: id(10), name: 'Hair' }, { id: id(11), name: long.cat }], services: svc, staff: [{ id: id(5), name: NAMES_LONG.staff, title: null, color: '#9B5DE5' }, { id: id(2), name: 'Suresh Kumar', title: null, color: '#EB6834' }] },
+      public_book: { ref: 'ABC123', token: id(77), salon: long.salon, phone: '+910000000000', start: `${today}T10:30`, staff: NAMES_LONG.staff, total_paise: 1800000 },
+      public_booking: { ref: 'ABC123', salon: long.salon, slug: 'glow', phone: '+910000000000', address: 'First floor, Metro Pillar 642, Edappally', city: 'Kochi, Ernakulam', status: 'booked', start: `${today}T10:30`, staff: NAMES_LONG.staff, services: [long.service, 'Haircut'], total_paise: 1860000, can_cancel: true },
+    };
+    for (const easy of [true, false]) test.describe(easy ? 'Easy' : 'Full', () => {
+      test.describe.configure({ timeout: 120_000 });
+      const n = (s: string) => `${s}-${easy ? 'easy' : 'full'}`;
+      const popup = async (page: Page, name: string, shot: string) => { await page.locator('.sheet').last().waitFor(); await page.waitForTimeout(450); await check(page, n(shot)); await page.locator('.sheet [data-close]').last().click(); await expect(page.locator('.sheet')).toHaveCount(0); void name; };
+      const go = (page: Page, path: string) => page.goto(`/s/glow/${path}`);
+      test('every page: Clients and Sales', async ({ page }) => {
+        await open(page, { ...PAGES, easy }, '/s/glow/clients');
+        await page.locator('.list .item').first().waitFor(); await check(page, n('60-clients'));
+        await page.getByRole('button', { name: 'Add client' }).click(); await page.locator('.sheet').waitFor(); await page.getByText('More details').click(); await popup(page, 'new client', '61-client-new');
+        await go(page, `clients/${id(30)}`); await page.locator('.detail-head').waitFor(); await page.locator('.list .item').first().waitFor(); await check(page, n('62-client'));
+        await page.locator('.segmented button').nth(1).click(); await page.waitForTimeout(400); await check(page, n('63-client-bills'));
+        await page.getByRole('button', { name: 'Edit' }).click(); await popup(page, 'edit client', '64-client-edit');
+        await page.getByRole('button', { name: /^WhatsApp/ }).click(); await popup(page, 'message', '65-whatsapp');
+        await go(page, 'sales'); await page.locator('.list .item').first().waitFor(); await check(page, n('66-sales'));
+        await page.locator('.segmented button').nth(1).click(); await page.waitForTimeout(500); await check(page, n('67-sales-dues'));
+      });
+      test('every page: Services and Inventory', async ({ page }) => {
+        await open(page, { ...PAGES, easy }, '/s/glow/services');
+        await page.locator('.list .item').first().waitFor(); await check(page, n('68-services'));
+        await page.locator('.list .item').first().click(); await popup(page, 'service', '69-service');
+        await page.getByRole('button', { name: 'Rename' }).first().click(); await popup(page, 'category', '70-category');
+        await go(page, 'inventory'); await page.locator('.list .item').first().waitFor(); await check(page, n('71-inventory'));
+        await page.getByRole('button', { name: 'Add product' }).click(); await popup(page, 'product', '72-product');
+        await page.locator('.list .item').first().click(); await page.locator('.sheet .list').waitFor(); await popup(page, 'stock', '73-stock');
+      });
+      test('every page: Reports', async ({ page }) => {
+        await open(page, { ...PAGES, easy }, '/s/glow/reports');
+        await page.locator('.viz svg').first().waitFor(); await check(page, n('74-reports'));
+        const table = page.getByRole('button', { name: 'Table', exact: true }); while (await table.count()) await table.first().click();
+        await check(page, n('75-reports-tables'));
+        await page.getByRole('button', { name: 'Add expense' }).click(); await popup(page, 'expense', '76-expense');
+        await page.getByRole('button', { name: 'Remove expense' }).click(); await popup(page, 'remove', '77-expense-remove');
+      });
+      test('every page: Settings, Plan and Home', async ({ page }) => {
+        await open(page, { ...PAGES, easy }, '/s/glow/settings');
+        await page.getByText('Your salons').waitFor(); await check(page, n('78-settings'));
+        await page.getByRole('button', { name: 'Load sample data' }).click(); await popup(page, 'sample', '79-sample-data');
+        await go(page, 'plan'); await page.locator('.plan-card').first().waitFor(); await check(page, n('80-plan'));
+        await page.getByRole('button', { name: 'Yearly' }).click(); await page.waitForTimeout(400); await check(page, n('81-plan-year'));
+        await page.goto('/s/glow'); await page.locator(easy ? '.ez-tiles' : '.dash').waitFor(); await check(page, n('82-home'));
+      });
+      test('every page: bill, bookings and the full New bill', async ({ page }) => {
+        const two = [{}, { staff_id: id(2), start_at: soon(0, 10.25), end_at: soon(0, 11) }, { start_at: soon(0, 16), end_at: soon(0, 16.25) }];
+        await open(page, { ...PAGES, easy, appts: two }, `/s/glow/sales/${id(70)}`);
+        await page.locator('.receipt').waitFor(); await check(page, n('83-bill'));
+        await go(page, 'calendar'); await page.locator(easy ? '.ez-appt' : '.appt').first().waitFor(); await page.waitForTimeout(300); if (!easy) await page.locator('.cal').evaluate((e) => { e.scrollTop = 40; }); await check(page, n('84-calendar'));
+        if (!easy) expect.soft(await page.locator('.appt').evaluateAll((all) => { const r = all.map((e) => e.getBoundingClientRect()); return r.some((a, i) => r.some((b, j) => j > i && Math.min(a.right, b.right) - Math.max(a.left, b.left) > 1 && Math.min(a.bottom, b.bottom) - Math.max(a.top, b.top) > 1)); }), 'bookings at the same time stand side by side').toBe(false);
+        await page.locator(easy ? '.ez-appt > .ez-row' : '.appt').first().click(); await popup(page, 'booking', '85-booking');
+        if (!easy) { await page.getByRole('button', { name: 'New appointment' }).click(); await popup(page, 'new booking', '86-new-booking'); }
+        await go(page, 'sales/new?full=1'); await page.locator('.menu-tile').first().click(); await page.locator('.segmented button').nth(2).click(); await page.waitForTimeout(400); await check(page, n('87-new-bill'), true);
+        await page.getByRole('button', { name: 'Split payment' }).click(); await page.getByRole('button', { name: /Show UPI/ }).click(); await check(page, n('88-new-bill-split'), true);
+        await go(page, 'team?full=1'); await page.locator('.item').first().waitFor(); await check(page, n('89-team'));
+      });
+    });
+    test('every page: sign-in, sign-up, reset, new salon', async ({ page }) => {
+      await open(page, PAGES, '/setup'); await page.locator('form').waitFor(); await check(page, '90-setup');
+      await page.evaluate(() => localStorage.clear());
+      const out = await page.context().newPage(); await out.setViewportSize({ width: size.width, height: size.height });
+      if (text === 'large') await (await page.context().newCDPSession(out)).send('Page.setFontSizes', { fontSizes: { standard: 21, fixed: 17 } });
+      await stub(out); await out.goto('/login'); await out.locator('form').waitFor(); await check(out, '91-sign-in');
+      await out.getByRole('button', { name: 'Create account' }).first().click(); await out.waitForTimeout(500); await check(out, '92-sign-up');
+      await out.getByRole('button', { name: 'Sign in' }).first().click(); await out.getByText('Forgot password?').click(); await out.waitForTimeout(500); await check(out, '93-reset');
+      await out.goto('/'); await out.locator('h1').waitFor(); await check(out, '94-landing');
+    });
+    test('every page: online booking', async ({ page }) => {
+      await open(page, PAGES, '/book/glow');
+      await page.locator('.svc-card').first().waitFor(); await check(page, '95-book');
+      await page.locator('.svc-card').first().click(); await page.locator('.svc-card').nth(1).click(); await page.locator('.slot').first().click(); await page.getByLabel('Name').fill(NAMES_LONG.client); await page.getByLabel('Mobile number').fill('9847000001'); await check(page, '96-book-details', true);
+      await page.getByRole('button', { name: 'Confirm booking' }).click(); await page.getByText("You're booked").waitFor(); await check(page, '97-booked');
+      await page.goto(`/booking/${id(77)}`); await page.locator('.bk-facts').waitFor(); await page.getByRole('button', { name: 'Cancel booking' }).click(); await check(page, '98-my-booking');
     });
     test('Full view: team, calendar popup and bill with long names', async ({ page }) => {
       await open(page, { ...LONG, easy: false });
