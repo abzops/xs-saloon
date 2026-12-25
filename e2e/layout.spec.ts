@@ -366,6 +366,12 @@ test.describe('layout', () => {
     test('leave list with dates (retest 2)', async ({ page }) => {
       await open(page, { ...RETEST, time_off: OFF }, '/s/glow/calendar');
       await page.locator('.ez > .btn.ghost').click(); await page.locator('.sheet .list .item').nth(2).waitFor(); await page.waitForTimeout(400); await check(page, '51-leave-list');
+      // one tap asks first; No keeps the leave, Remove removes it (UI/UX, 25 Dec)
+      let removed = 0; page.on('request', (r) => { if (r.url().includes('/rpc/remove_time_off')) removed++; });
+      const row = page.locator('.sheet .list .item').first();
+      await row.locator('.btn.ghost').click(); await row.locator('.ask-row').waitFor(); await check(page, '51b-leave-ask');
+      await row.locator('.ask-row .btn:not(.danger)').click(); await row.locator('.btn.ghost').waitFor(); expect(removed).toBe(0);
+      await row.locator('.btn.ghost').click(); await row.locator('.ask-row .btn.danger').click(); await expect.poll(() => removed).toBe(1);
     });
     test('Full view: New bill with long names (retest 3, small 3)', async ({ page }) => {
       await open(page, { ...RETEST, easy: false }, '/s/glow/sales/new');

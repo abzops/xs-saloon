@@ -74,12 +74,18 @@ export function CalendarPage() {
   const [params, setParams] = useSearchParams();
   const today = todayInSalon(tz);
   const date = params.get('d') || today;
-  const openId = params.get('a');
+  // A link names the booking to open (?a=…). It is used once and then leaves the address, before the popup
+  // opens: with it still there, Back from a page opened out of the popup would open the popup again (QA, 24 Dec).
+  const linked = params.get('a');
+  const [openAppt, setOpenAppt] = useState<string | null>(null);
+  const openId = linked ? null : openAppt;
   const [form, setForm] = useState<FormInit | null>(params.get('new') ? {} : null);
   const [staffFilter, setStaffFilter] = useState('');
   const [leaving, setLeaving] = useState(false);
   const scroller = useRef<HTMLDivElement>(null);
   const set = (k: string, v: string | null) => setParams((p) => { if (v) p.set(k, v); else p.delete(k); p.delete('new'); return p; }, { replace: true });
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  useEffect(() => { if (linked) { setOpenAppt(linked); set('a', null); } }, [linked]);
 
   const appts = useQuery({
     queryKey: ['appointments', salon.id, 'day', date],
@@ -139,7 +145,7 @@ export function CalendarPage() {
     <div className="stack lg">
       {easy ? (appts.error ? <Notice tone="bad">{w.problem(errorMessage(appts.error))}</Notice> : appts.isPending ? <Loading rows={6} /> : <>
         {closedDay && <Notice tone="info">{t('closedDay')}{closedDay.reason ? `: ${closedDay.reason}` : ''}.</Notice>}
-        <EasyDay date={date} list={list} onDate={(d) => set('d', d)} onOpen={(id) => set('a', id)} onNew={() => setForm({ date })} onLeave={() => setLeaving(true)} /></>) : <>
+        <EasyDay date={date} list={list} onDate={(d) => set('d', d)} onOpen={setOpenAppt} onNew={() => setForm({ date })} onLeave={() => setLeaving(true)} /></>) : <>
       <div className="page-head">
         <h1>{tr('Calendar')}</h1>
         {can('calendar.manage') && (
@@ -151,9 +157,11 @@ export function CalendarPage() {
 
       <div className="cal-bar">
         <span className="day-title">{formatDay(date, { weekday: 'long', day: 'numeric', month: 'short' })}</span>
+        <span className="day-nav">
         <button className="btn icon-btn" onClick={() => set('d', addDays(date, -1))} aria-label={tr('Previous day')}><ChevronLeft size={20} /></button>
         <button className="btn small" disabled={isToday} onClick={() => set('d', null)}>{tr('Today')}</button>
         <button className="btn icon-btn" onClick={() => set('d', addDays(date, 1))} aria-label={tr('Next day')}><ChevronRight size={20} /></button>
+        </span>
         <input type="date" className="input" value={date} onChange={(e) => e.target.value && set('d', e.target.value)} aria-label={tr('Pick a date')} />
         <Select style={{ width: 'auto', minHeight: 42 }} value={staffFilter} onChange={(e) => setStaffFilter(e.target.value)} aria-label={tr('Team member')}>
           <option value="">{tr('Whole team')}</option>
@@ -194,7 +202,7 @@ export function CalendarPage() {
                   const st = minutesOfDay(a.start_at, tz), en = minutesOfDay(a.end_at, tz) || 24 * 60;
                   const top = ((st - open) / 60) * HH, h = Math.max(((en - st) / 60) * HH - 3, 24);
                   const { lane, of } = laid[s.id].place[a.id];
-                  return <Block key={a.id} a={a} tz={tz} onOpen={() => set('a', a.id)} style={{ top, height: h, left: `calc(${(lane / of) * 100}% + 4px)`, right: `calc(${(1 - (lane + 1) / of) * 100}% + 4px)`,
+                  return <Block key={a.id} a={a} tz={tz} onOpen={() => setOpenAppt(a.id)} style={{ top, height: h, left: `calc(${(lane / of) * 100}% + 4px)`, right: `calc(${(1 - (lane + 1) / of) * 100}% + 4px)`,
                     paddingBlock: h < 34 * scale ? 2 : undefined, ['--staff' as string]: s.color }} />;
                 })}
                 {isToday && nowMin >= open && nowMin <= close && <div className="now-line" style={{ top: ((nowMin - open) / 60) * HH }} />}
@@ -208,9 +216,9 @@ export function CalendarPage() {
 
       {leaving && <LeaveSheet date={date} onClose={() => setLeaving(false)} />}
       {form && <AppointmentSheet init={form} onClose={() => setForm(null)} onSaved={(d) => { setForm(null); if (d !== date) set('d', d); }} />}
-      {current && !form && <AppointmentDetail a={current} onClose={() => set('a', null)}
+      {current && !form && <AppointmentDetail a={current} onClose={() => setOpenAppt(null)}
         onEdit={() => { setForm({ id: current.id, client: current.clients as ClientLite, staff_id: current.staff_id, date: dateOf(current.start_at, tz),
-          time: hhmm(minutesOfDay(current.start_at, tz)), service_ids: current.appointment_services.map((x) => x.service_id).filter(Boolean) as string[], notes: current.notes ?? '' }); set('a', null); }} />}
+          time: hhmm(minutesOfDay(current.start_at, tz)), service_ids: current.appointment_services.map((x) => x.service_id).filter(Boolean) as string[], notes: current.notes ?? '' }); setOpenAppt(null); }} />}
     </div>
   );
 }
@@ -403,6 +411,7 @@ function LeaveSheet({ date, onClose }: { date: string; onClose: () => void }) {
       onClose();
     },
   });
+  const [asking, setAsking] = useState('');   // one tap never removes a leave: the row asks first (UI/UX, 25 Dec)
   const remove = useMutation({
     mutationFn: (id: string) => rpc('remove_time_off', { p_salon: salon.id, p_id: id }),
     onSuccess: async () => { await refresh('time-off'); toast(t('leaveRemoved')); },
@@ -434,11 +443,15 @@ function LeaveSheet({ date, onClose }: { date: string; onClose: () => void }) {
         {add.error && <Notice tone="bad">{w.problem(errorMessage(add.error))}</Notice>}
         <button className="btn primary block xl" disabled={add.isPending || !who || !from || !to}>{t('addLeave')}</button>
         {!!upcoming.data?.length && <ul className="list grouped wrap">{upcoming.data.map((o) => (
-          <li key={o.id} className="item" style={{ cursor: 'default' }}>
+          <li key={o.id} className="item" style={{ cursor: 'default', flexWrap: 'wrap' }}>
             <span className="main-col"><span className="title">{o.staff_id ? staffName(o.staff_id) : t('closedDay')}</span>
               <span className="meta"><span>{span(o)}</span>{o.reason && <span>{o.reason}</span>}</span></span>
             {(boss || (o.staff_id && (me.role !== 'stylist' || o.staff_id === me.id))) &&
-              <button type="button" className="btn small ghost" disabled={remove.isPending} onClick={() => remove.mutate(o.id)}>{t('remove')}</button>}
+              (asking === o.id
+                ? <span className="ask-row" role="group" aria-label={t('removeLeave')}><b>{t('removeLeave')}</b>
+                  <button type="button" className="btn small" autoFocus onClick={() => setAsking('')}>{t('keepIt')}</button>
+                  <button type="button" className="btn small danger" disabled={remove.isPending} onClick={() => remove.mutate(o.id)}>{t('remove')}</button></span>
+                : <button type="button" className="btn small ghost" onClick={() => setAsking(o.id)}>{t('remove')}</button>)}
           </li>))}</ul>}
       </form>
     </Sheet>

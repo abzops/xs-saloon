@@ -18,6 +18,10 @@
 
 /* ---------- Calendar ---------- */
 .cal-bar { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.cal-bar .day-nav { display: inline-flex; align-items: center; gap: 8px; flex: none; }   /* ‹ Today › never breaks apart */
+.ask-row { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; flex: 1 0 100%; }
+.ask-row b { flex: 1 1 100%; }
+.ask-row .btn { flex: 1 1 auto; white-space: normal; }
 .cal-bar .day-title { font-size: var(--t-lg); font-weight: 600; letter-spacing: -0.02em; margin-right: 4px; }
 .cal-bar input[type="date"].input { width: auto; min-height: 42px; }
 .cal-summary { display: flex; gap: 8px; flex-wrap: wrap; }

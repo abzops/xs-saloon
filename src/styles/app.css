@@ -529,6 +529,7 @@ body:has(.overlay) .toasts { top: calc(12px + env(safe-area-inset-top)); bottom:
 .detail-head > :not(.avatar) { min-width: 0; }
 .detail-head h1 { font-size: min(var(--t-xl), 7vw); }
 .kv { display: grid; grid-template-columns: max-content 1fr; gap: 10px 20px; margin: 0; }
+:lang(ml) > body .kv { grid-template-columns: fit-content(42%) 1fr; gap: 10px 14px; } /* longer names on the left leave room for the words on the right */
 .kv dt { color: var(--graphite); }
 .kv dd { margin: 0; min-width: 0; overflow-wrap: anywhere; }
 .two-col { display: grid; gap: 16px; }
