@@ -49,7 +49,7 @@ export function InvoicePage() {
   if (!d) return <Empty title={t('billNotFound')} />;
   const english = w.locale === 'en-IN';
   // On the screen the date follows the language; on paper it stays in English.
-  const stamp = (iso: string) => (english ? formatDateTime(iso, salon.timezone).replace(/\s(?=[ap]m$)/i, '\u00a0') : <><span className="screen-only">{formatDay(dateOf(iso, salon.timezone), { day: 'numeric', month: 'short', year: 'numeric' }, w.locale)}, <span className="nb">{formatTime(iso, salon.timezone)}</span></span><span className="print-only">{formatDateTime(iso, salon.timezone)}</span></>);
+  const stamp = (iso: string) => (english ? formatDateTime(iso, salon.timezone).replace(/\s(?=[ap]m$)/i, '\u00a0') : <><span className="screen-only">{formatDay(dateOf(iso, salon.timezone), { day: 'numeric', month: 'short', year: 'numeric' }, w.locale)}, <span className="nb">{formatTime(iso, salon.timezone)}</span></span><span className="print-only">{formatDateTime(iso, salon.timezone, 'en')}</span></>);
   const items = [...d.invoice_items].sort((a, b) => a.sort - b.sort);
   // GST grouped by rate; bills made before per-line GST fall back to the bill's own rate.
   const taxRows = Object.values(items.filter((i) => i.tax_paise > 0).reduce<Record<number, { rate: number; taxable: number; tax: number }>>((a, i) => {

@@ -132,7 +132,7 @@
 .svc-card .grow b { font-weight: 600; }
 .svc-card .grow small { color: var(--graphite); font-size: var(--t-sm); }
 .days { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 6px; } /* two weeks, one under the other */
-:lang(ml) > body .days { grid-template-columns: repeat(auto-fill, minmax(3.6rem, 1fr)); } /* the names of the days are longer */
+@media (max-width: 599px) { :lang(ml) > body .days { grid-template-columns: repeat(auto-fill, minmax(3.6rem, 1fr)); } } /* the names of the days are longer */
 .day { min-width: 0; padding: 10px 0; border: 0; border-radius: var(--r-lg); background: var(--paper); color: var(--ink); text-align: center; cursor: pointer;
   box-shadow: var(--elev-chip); display: grid; gap: 1px; }
 .day b { font-size: var(--t-lg); font-weight: 600; }

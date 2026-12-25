@@ -31,7 +31,7 @@ for (const view of ['easy', 'full'] as const) for (const lang of ['en', 'ml'] as
     } else {
       const sheet = last(page);
       await sheet.getByPlaceholder(ml ? /പേര്/ : 'Search name or phone').fill('Laks'); await sheet.getByRole('button', { name: /Lakshmi Nair/ }).click();
-      await sheet.locator('.check-row').first().click(); await sheet.getByLabel(ml ? 'സ്റ്റൈലിസ്റ്റ്' : 'Stylist').selectOption(id(3));
+      await sheet.locator('.check-row').first().click(); await sheet.getByLabel(ml ? 'ആര് ചെയ്യും' : 'Stylist').selectOption(id(3));
       await sheet.getByRole('button', { name: ml ? 'ബുക്ക് ചെയ്യുക' : 'Book appointment', exact: true }).click();
       await expect(page.getByText(ml ? 'ബുക്ക് ആയി' : 'Appointment booked')).toBeVisible();
     }
