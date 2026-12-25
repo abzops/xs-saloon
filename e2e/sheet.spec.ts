@@ -142,6 +142,7 @@ test('a page opened from a link inside a popup: one Back returns', async ({ page
   await page.locator('.appt').first().click();
   await page.getByRole('dialog').locator('a[href*="/clients/"]').first().click();
   await expect(page).toHaveURL(/\/clients\//);
+  await expect(page.locator('main').getByRole('heading', { name: 'Lakshmi Nair' })).toBeVisible(); // like a person: Back only once the page is there
   await expect(page.getByRole('dialog')).toHaveCount(0);
   await page.goBack();
   await expect(page).toHaveURL(/\/calendar/);
@@ -159,6 +160,7 @@ test('a booking opened from Home: its popup opens once, and Back never opens it 
   await expect(page).toHaveURL(/\/calendar(\?d=[\d-]+)?$/);
   await page.getByRole('dialog').locator('a[href*="/clients/"]').first().click();
   await expect(page).toHaveURL(/\/clients\//);
+  await expect(page.locator('main').getByRole('heading', { name: 'Lakshmi Nair' })).toBeVisible(); // like a person: Back only once the page is there
   await page.goBack();
   await expect(page).toHaveURL(/\/calendar/);
   await expect(page.locator('.appt').first()).toBeVisible();
