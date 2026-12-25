@@ -1,5 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
-import { stub } from './api';
+import { id, stub } from './api';
 
 const errors: string[] = [];
 test.beforeEach(({ page }) => {
@@ -166,4 +166,54 @@ test('a booking opened from Home: its popup opens once, and Back never opens it 
   await expect(page.getByRole('dialog')).toHaveCount(0);
   await page.goBack();
   await expect(page).toHaveURL(/\/s\/glow$/);
+});
+
+test('Book on Home: the closed booking form never comes back after Back (QA, 25 Dec)', async ({ page }) => {
+  await stub(page, 'owner');
+  await page.goto('/s/glow');
+  await page.locator('a[href$="/calendar?new=1"]').first().click();
+  const sheet = page.getByRole('dialog');
+  await expect(sheet).toBeVisible();
+  await expect(page).toHaveURL(/\/calendar$/);
+  await sheet.getByRole('button', { name: 'Close' }).click();
+  await expect(sheet).toHaveCount(0);
+  await page.locator('a[href$="/clients"]:visible').first().click();
+  await expect(page).toHaveURL(/\/clients$/);
+  await page.goBack();
+  await expect(page).toHaveURL(/\/calendar$/);
+  await page.waitForTimeout(500);
+  await expect(sheet).toHaveCount(0);
+  await page.reload();
+  await expect(page.locator('.appt').first()).toBeVisible();
+  await expect(sheet).toHaveCount(0);
+  await page.goBack();
+  await expect(page).toHaveURL(/\/s\/glow$/);
+  await clean(page);
+});
+
+test('a link to one team member opens once (QA, 25 Dec)', async ({ page }) => {
+  await stub(page, 'owner');
+  await page.goto('/s/glow/clients');
+  await page.goto('/s/glow/team');
+  await page.goto(`/s/glow/team?full=1&p=${id(3)}`);
+  const sheet = page.getByRole('dialog');
+  await expect(sheet).toBeVisible();
+  await expect(page).toHaveURL(/\/team\?full=1$/);
+  await sheet.getByRole('button', { name: 'Close' }).click();
+  await expect(sheet).toHaveCount(0);
+  await page.locator('a[href$="/clients"]:visible').first().click();
+  await page.goBack();
+  await expect(page).toHaveURL(/\/team\?full=1$/);
+  await page.waitForTimeout(500);
+  await expect(sheet).toHaveCount(0);
+});
+
+test('Easy view, Book on Home: Back never opens the closed booking steps again (QA, 25 Dec)', async ({ page }) => {
+  await stub(page, 'owner', { easy: true });
+  await page.goto('/s/glow');
+  await page.locator('a[href$="/calendar?new=1"]').first().click();
+  await expect(page).toHaveURL(/\/calendar$/);
+  await page.goBack();
+  await expect(page).toHaveURL(/\/s\/glow$/);
+  await expect(page.locator('a[href$="/calendar?new=1"]').first()).toBeVisible();
 });

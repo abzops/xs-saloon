@@ -1,5 +1,5 @@
 import { KeyRound, Plus } from 'lucide-react';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { useSearchParams } from 'react-router';
 import { useCatalog, useSalon } from '../../app/salon';
 import { Empty, Field, Loading, Notice, Sheet, initials, useToast, Select } from '../../components/ui';
@@ -20,10 +20,18 @@ const ROLE_HINT: Record<Role, string> = {
 export function TeamPage() {
   const { can, me } = useSalon();
   const { team, loading, error } = useCatalog();
-  const [params] = useSearchParams();
-  const [picked, setEditing] = useState<Partial<Staff> | null>();
-  // Easy view links straight to one person: ?full=1&p=<id>
-  const editing = picked === undefined ? team.find((s) => s.id === params.get('p')) : picked;
+  const [params, setParams] = useSearchParams();
+  const [picked, setEditing] = useState<Partial<Staff> | null>(null);
+  // Easy view links straight to one person: ?full=1&p=<id>. Used once, then it leaves the address before the
+  // popup opens, or a closed popup would come back after Back (QA, 25 Dec).
+  const linked = params.get('p');
+  const editing = linked ? null : picked;
+  useEffect(() => {
+    if (!linked || loading) return;
+    setEditing(team.find((s) => s.id === linked) ?? null);
+    setParams((p) => { p.delete('p'); return p; }, { replace: true });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [linked, loading]);
   const [made, setMade] = useState<Made | null>(null);
   const manage = can('staff.manage');
   if (loading) return <Loading rows={4} />;

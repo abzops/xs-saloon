@@ -76,13 +76,18 @@ export function CalendarPage() {
   const linked = params.get('a');
   const [openAppt, setOpenAppt] = useState<string | null>(null);
   const openId = linked ? null : openAppt;
-  const [form, setForm] = useState<FormInit | null>(params.get('new') ? {} : null);
+  // Home → Book (?new=1) works the same way: once, or a closed booking form comes back after Back (QA, 25 Dec).
+  const linkedNew = params.has('new');
+  const [openForm, setForm] = useState<FormInit | null>(null);
+  const form = linkedNew ? null : openForm;
   const [staffFilter, setStaffFilter] = useState('');
   const [leaving, setLeaving] = useState(false);
   const scroller = useRef<HTMLDivElement>(null);
   const set = (k: string, v: string | null) => setParams((p) => { if (v) p.set(k, v); else p.delete(k); p.delete('new'); return p; }, { replace: true });
   // eslint-disable-next-line react-hooks/exhaustive-deps
   useEffect(() => { if (linked) { setOpenAppt(linked); set('a', null); } }, [linked]);
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  useEffect(() => { if (linkedNew) { if (can('calendar.manage')) setForm({}); set('new', null); } }, [linkedNew]);
 
   const appts = useQuery({
     queryKey: ['appointments', salon.id, 'day', date],
@@ -136,7 +141,7 @@ export function CalendarPage() {
   }, [date, !!appts.data]);
 
   const easy = view === 'easy';
-  if (easy && form && !form.id) return <EasyBook startDate={date} onClose={() => { setForm(null); set('new', null); }} />;
+  if (easy && form && !form.id) return <EasyBook startDate={date} onClose={() => setForm(null)} />;
 
   return (
     <div className="stack lg">
