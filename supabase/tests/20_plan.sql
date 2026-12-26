@@ -4,6 +4,7 @@ reset role;
 select set_config('t.slug', (select slug from salons where id = t.id('salon')), false);
 select t.as_user('00000000-0000-0000-0000-0000000000a1');
 select t.ok(can_write(t.id('salon')), 'a salon in trial can work');
+select t.ok((select trial_ends_at between now()+interval '29 days 23 hours' and now()+interval '30 days' from salon_subscriptions where salon_id=t.id('salon')), 'a new salon gets a 30-day trial');
 update salon_subscriptions set trial_ends_at = now() - interval '1 minute' where salon_id = t.id('salon');
 select t.ok(not can_write(t.id('salon')), 'trial end pauses changes');
 select t.fails($$select save_client(t.id('salon'), null, 'Late Client', '9847000055')$$, '%plan has ended%', 'no new clients after the trial');
