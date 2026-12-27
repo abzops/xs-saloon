@@ -227,6 +227,8 @@ test('Easy view: pay later needs a client', async ({ page }) => {
 test('Easy view books a client in four questions', async ({ page }) => {
   const calls = await stub(page, 'owner', EASY);
   await page.goto('/s/glow/calendar?new=1');
+  // the day page can show for a moment first, and it has the same name on it: wait for the form
+  await expect(page.getByRole('heading', { name: 'Who is coming?' })).toBeVisible();
   await page.getByRole('button', { name: /Lakshmi Nair/ }).click();
   await page.getByRole('button', { name: /Haircut/ }).click();
   await page.getByRole('button', { name: /^Next/ }).click();
