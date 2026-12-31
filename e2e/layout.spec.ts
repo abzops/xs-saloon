@@ -5,6 +5,7 @@ import { ML } from '../src/lib/ml';
 import { id, person, stub } from './api';
 
 const SIZES = [{ name: 'phone', width: 360, height: 740 }, { name: 'tablet', width: 820, height: 1180 }, { name: 'laptop', width: 1366, height: 800 }];
+const LARGE = Number(process.env.LARGE ?? 21); // LARGE=24 is 150% text
 const SHOTS = process.env.SHOTS; // folder for screenshots
 const meera = { ...person(5, 'Meera Das', '#9B5DE5'), user_id: id(95), username: 'meera.glow', phone: '+910000000002' };
 const byEmail = { ...person(6, 'Old Email', '#9B5DE5'), user_id: id(96), email: 'old@example.com' };
@@ -156,7 +157,7 @@ test.describe('layout', () => {
       data = typed(over);
       await page.addInitScript((l) => localStorage.setItem('xs-lang', l), lang);
       // what the phone's own "larger text" setting does: 16 → 21 px
-      if (text === 'large') await (await page.context().newCDPSession(page)).send('Page.setFontSizes', { fontSizes: { standard: 21, fixed: 17 } });
+      if (text === 'large') await (await page.context().newCDPSession(page)).send('Page.setFontSizes', { fontSizes: { standard: LARGE, fixed: 17 } });
       await stub(page, 'owner', { easy: true, team: [meera, byEmail], ...over });
       await page.goto(path);
     };
@@ -241,12 +242,12 @@ test.describe('layout', () => {
     });
     test('sign-in page', async ({ page }) => {
       await page.addInitScript((l) => localStorage.setItem('xs-lang', l), lang);
-      if (text === 'large') await (await page.context().newCDPSession(page)).send('Page.setFontSizes', { fontSizes: { standard: 21, fixed: 17 } });
+      if (text === 'large') await (await page.context().newCDPSession(page)).send('Page.setFontSizes', { fontSizes: { standard: LARGE, fixed: 17 } });
       await stub(page); await page.goto('/login?u=meera.glow'); await page.locator('form').waitFor(); await check(page, '16-sign-in');
     });
     test('login turned off', async ({ page }) => {
       await page.addInitScript((l) => localStorage.setItem('xs-lang', l), lang);
-      if (text === 'large') await (await page.context().newCDPSession(page)).send('Page.setFontSizes', { fontSizes: { standard: 21, fixed: 17 } });
+      if (text === 'large') await (await page.context().newCDPSession(page)).send('Page.setFontSizes', { fontSizes: { standard: LARGE, fixed: 17 } });
       await stub(page, 'stylist', { easy: true, my_salons: [], salons: [] }, {}, { xs_staff_login: true });
       await page.goto('/s/glow/team'); await page.locator('.ios-titles h1').waitFor(); await expect.soft(page.getByText(say('Your login is turned off'))).toBeVisible(); await check(page, '17-turned-off');
       const mid = await page.locator('.ios-auth-col').evaluate((e) => { const r = e.getBoundingClientRect(); return (r.top + r.bottom) / 2 / window.innerHeight; });
@@ -501,7 +502,7 @@ test.describe('layout', () => {
       await open(page, PAGES, '/setup'); await page.locator('form').waitFor(); await check(page, '90-setup');
       await page.evaluate(() => localStorage.clear());
       const out = await page.context().newPage(); await out.setViewportSize({ width: size.width, height: size.height });
-      if (text === 'large') await (await page.context().newCDPSession(out)).send('Page.setFontSizes', { fontSizes: { standard: 21, fixed: 17 } });
+      if (text === 'large') await (await page.context().newCDPSession(out)).send('Page.setFontSizes', { fontSizes: { standard: LARGE, fixed: 17 } });
       await out.addInitScript((l) => localStorage.setItem('xs-lang', l), lang);
       await stub(out); await out.goto('/login'); await out.locator('form').waitFor(); await check(out, '91-sign-in');
       await out.getByRole('button', { name: say('Create account') }).first().click(); await out.waitForTimeout(500); await check(out, '92-sign-up');

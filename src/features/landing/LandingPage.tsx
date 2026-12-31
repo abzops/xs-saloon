@@ -378,7 +378,7 @@ const GROUPS: [string, string[]][] = [
 ];
 
 const FAQ = [
-  ['How much does it cost?', `${PLANS.map((p) => `${p.name} is ${formatINR(p.month)}`).join(', ')} a month for one salon. Pay for a year and two months are free. The first 14 days are free with every feature and no card needed, and if you don’t continue, nothing is charged.`],
+  ['How much does it cost?', `${PLANS.map((p) => `${p.name} is ${formatINR(p.month)}`).join(', ')} a month for one salon. Pay for a year and two months are free. The first 30 days are free with every feature and no card needed, and if you don’t continue, nothing is charged.`],
   ['I’m not registered for GST. Can I still use it?', 'Yes. GST is off unless you turn it on in Settings, so your bills show just the total. If you register later, switch it on and add your GSTIN.'],
   ['I’m not good with computers. Can I use it?', 'Yes. XS Salon opens in Easy view: big letters, one question at a time, in English or Malayalam. A bill is three questions: who, what, and how they paid.'],
   ['Do I need to install anything?', 'No. It runs in the browser on any phone, tablet or laptop. On a phone, choose Add to Home Screen and it opens full-screen like an app.'],
@@ -451,7 +451,7 @@ export function LandingPage() {
                 Bookings, bills and your team in one app. Fewer calls at the front desk, no more paper diary, and today’s sales on your phone wherever you are.
               </p>
               <div className="row rise" style={{ ['--d' as string]: '260ms' }}>
-                <Link className="btn primary on-dark lg" to="/login?mode=signup">Start 14-day free trial</Link>
+                <Link className="btn primary on-dark lg" to="/login?mode=signup">Start 30-day free trial</Link>
                 <a className="btn on-dark lg" href="#booking">Try the booking page</a>
               </div>
               <p className="lp-hero-note rise" style={{ ['--d' as string]: '320ms' }}>No card needed. Nothing to install.</p>
@@ -574,7 +574,7 @@ export function LandingPage() {
         <div className="lp-wrap">
           <div className="lp-head">
             <h2>Start free, then pick your size.</h2>
-            <p>14 days with every feature. After that, a monthly price for one salon, or pay for a year and get two months free.</p>
+            <p>30 days with every feature. After that, a monthly price for one salon, or pay for a year and get two months free.</p>
           </div>
           <div className="plan-grid">
             {PLANS.map((p) => (
@@ -601,7 +601,7 @@ export function LandingPage() {
         <div className="lp-wrap">
           <div className="cta-in">
             <h2>Try it on this weekend’s rush.</h2>
-            <p>14 days, every feature, your own salon. Want to see it full first? Load sample data in a test salon.</p>
+            <p>30 days, every feature, your own salon. Want to see it full first? Load sample data in a test salon.</p>
             <div className="row">
               <Link className="btn primary on-dark lg" to="/login?mode=signup">Start free trial</Link>
               <Link className="btn on-dark lg" to="/login">Sign in</Link>

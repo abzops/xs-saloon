@@ -111,7 +111,7 @@ export function LoginPage() {
   }
 
   const title = mode === 'signin' ? tr('Sign in to XS Salon') : mode === 'signup' ? tr('Create your account') : tr('Reset password');
-  const sub = mode === 'signin' ? tr('Welcome back.') : mode === 'signup' ? tr('14 days free. Every feature.') : tr('We’ll email you a link.');
+  const sub = mode === 'signin' ? tr('Welcome back.') : mode === 'signup' ? tr('30 days free. Every feature.') : tr('We’ll email you a link.');
   const action = mode === 'signin' ? tr('Sign in') : mode === 'signup' ? tr('Create account') : tr('Send link');
   const ready = !!email && (mode === 'reset' || !!password) && (mode !== 'signup' || !!name.trim());
 
@@ -231,7 +231,7 @@ function NewSalon() {
   });
   return (
     <AuthLayout back={false}>
-      <div className="ios-titles"><h1>{tr('Set up your salon')}</h1><p className="muted">{tr('Your 14-day trial starts now. We add a starter menu you can edit.')}</p></div>
+      <div className="ios-titles"><h1>{tr('Set up your salon')}</h1><p className="muted">{tr('Your 30-day trial starts now. We add a starter menu you can edit.')}</p></div>
       <form className="ios-form" onSubmit={(e) => { e.preventDefault(); create.mutate(); }}>
         <div className="group">
           <Row label={tr('Salon name')} value={name} onChange={setName} autoComplete="organization" />

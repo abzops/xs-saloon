@@ -57,16 +57,19 @@ export function useStaffLogin() {
 /** Owners and people with their own email account manage their own password. */
 export const canMakeLogin = (s: Partial<Staff>) => !!s.id && s.role !== 'owner' && s.status === 'active' && (!!s.username || !s.user_id);
 
+/** "anu.nair" → ["anu.", "nair"]. No look-behind pattern: iPhones below iOS 16.4 can't read it and the page won't open. */
+const dotParts = (value: string) => value.match(/[^.]*\.|[^.]+$/g) ?? [value];
+
 /** Large, but never broken in the middle of a word: a long username shrinks, and may only turn after the dot. */
 export function Username({ value, whole = false }: { value: string; whole?: boolean }) {
-  const parts = whole ? [value] : value.split(/(?<=\.)/);
+  const parts = whole ? [value] : dotParts(value);
   const longest = Math.max(...parts.map((p) => p.length));
   return <span className="cred-value" style={{ fontSize: `min(1.35rem, calc(100cqw / ${(longest * 0.72).toFixed(1)}))` }}>{parts.map((p, i) => <span key={i}>{i > 0 && <wbr />}{p}</span>)}</span>;
 }
 
 /** A username in a list: whole, and it may only turn after its dot. */
 export function UsernameText({ value }: { value: string }) {
-  const parts = value.split(/(?<=\.)/);
+  const parts = dotParts(value);
   const longest = Math.max(...parts.map((p) => p.length));
   return <span className="cred-value" style={{ fontSize: `min(1em, ${(60 / (longest * 0.62)).toFixed(1)}vw)` }}>{parts.map((p, i) => <span key={i}>{i > 0 && <wbr />}{p}</span>)}</span>;
 }

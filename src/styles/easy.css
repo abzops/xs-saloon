@@ -81,3 +81,15 @@ html[data-view="easy"]:has(.ez-foot, .ez-quiet) .tabbar { display: none; }
 .cred dd { margin: 2px 0 0; font-size: 1.35rem; font-weight: 700; letter-spacing: 0.03em; user-select: all; }
 .cred-value > span { white-space: nowrap; }
 .cred-message { margin: 0; padding: 12px 14px; border-radius: 12px; background: var(--paper-2); white-space: pre-wrap; overflow-wrap: anywhere; font: inherit; font-size: 0.92rem; line-height: 1.45; }
+
+/* a long name stays whole, and off the arrow, on a phone with large text (QA 91eb160) */
+@media (max-width: 640px) { .ez h1 { font-size: min(1.7rem, 9vw); } .ez-row > span > b { font-size: min(1em, 6vw); } }
+/* long names and big amounts stay inside their card with 130% and 150% text (QA dcaef1c) */
+@media (max-width: 640px) {
+  .ez-done .ez-amount { max-width: 100%; font-size: min(2rem, 9vw); overflow-wrap: anywhere; }
+  .ez-total { font-size: min(1.5rem, 8.5vw); flex-wrap: wrap; }
+  .sheet-head h2 { font-size: min(var(--t-lg), 7vw); min-width: 0; }
+  .btn.wa { max-width: 100%; white-space: normal; }
+  .kv { grid-template-columns: fit-content(42%) minmax(0, 1fr); }
+  .kv dd { font-size: min(1em, 5.6vw); }
+}
